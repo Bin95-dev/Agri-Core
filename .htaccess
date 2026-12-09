@@ -1,0 +1,8 @@
+RewriteEngine On
+
+# Don't redirect requests to /assets
+RewriteCond %{REQUEST_URI} !^/assets/
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+
+RewriteRule ^(.*)$ public/$1 [L]

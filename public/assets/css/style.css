@@ -1,0 +1,14 @@
+.spinner {
+  display: inline-block;
+  width: 1rem;
+  height: 1rem;
+  border: 0.2em solid #f3f3f3;
+  border-top: 0.2em solid #28a745;
+  border-radius: 50%;
+  animation: spin 0.6s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.modal { display: none; }
+.modal.show { display: block; background-color: rgba(0,0,0,0.4); }
+.modal-dialog { margin: 10% auto; }

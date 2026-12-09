@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Offline Seed Distribution</title>
+  <link rel="stylesheet" href="assets/bootstrap/css/bootstrap.min.css">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+<body class="bg-light">
+
+<div class="container py-4">
+  <h2 class="mb-4">Offline Rice Seed Distribution</h2>
+
+  <!-- Search -->
+  <div class="card mb-4 shadow-sm">
+    <div class="card-header bg-success text-white">Search Farmer</div>
+    <div class="card-body">
+      <input type="text" id="searchInput" class="form-control" placeholder="Type name or RSBSA No">
+      <div id="autocompleteList" class="list-group mt-1"></div>
+    </div>
+  </div>
+
+  <!-- Distribution Form -->
+  <div id="distributionCard" class="card mb-4 shadow-sm d-none">
+    <div class="card-header bg-success text-white">Seed Distribution</div>
+    <div class="card-body">
+      <h5 id="farmerName"></h5>
+      <p>RSBSA No: <span id="farmerRSBSA"></span></p>
+
+      <form id="distributionForm">
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label>Seed Type</label>
+            <select id="seed_type" class="form-select" required>
+              <option value="">-- Select --</option>
+            </select>
+          </div>
+          <div class="col-md-6">
+            <label>Quantity</label>
+            <input type="number" id="quantity" class="form-control" min="1" required>
+          </div>
+          <div class="col-md-6">
+            <label>Date</label>
+            <input type="date" id="distribution_date" class="form-control" required>
+          </div>
+          <div class="col-md-6">
+            <label>Commodity</label>
+            <input type="text" class="form-control" value="Rice" readonly>
+          </div>
+          <div class="col-12">
+            <label>Remarks</label>
+            <textarea id="remarks" class="form-control" rows="2"></textarea>
+          </div>
+          <div class="col-12">
+            <button class="btn btn-success w-100" type="submit">Save Distribution</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Offline Alert -->
+  <div id="offlineAlert" class="alert alert-warning d-none">You are offline. Data will sync when online.</div>
+</div>
+
+<script src="assets/bootstrap/js/bootstrap.bundle.min.js"></script>
+<script src="app.js"></script>
+<script>
+  if('serviceWorker' in navigator){
+    navigator.serviceWorker.register('sw.js')
+      .then(()=>console.log('Service Worker registered'))
+      .catch(err=>console.error('SW failed:', err));
+  }
+</script>
+</body>
+</html>

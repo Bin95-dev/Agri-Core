@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>BARMM Choropleth with Filters</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    #map { height: 90vh; }
+    .controls {
+      padding: 10px;
+      background: white;
+      border-bottom: 1px solid #ccc;
+    }
+    .info {
+      padding: 8px 12px;
+      background: white;
+      border-radius: 5px;
+      box-shadow: 0 0 15px rgba(0,0,0,0.2);
+    }
+    .legend {
+      line-height: 18px;
+      color: #555;
+      background: white;
+      padding: 8px;
+      border-radius: 5px;
+    }
+    .legend i {
+      width: 18px;
+      height: 18px;
+      float: left;
+      margin-right: 8px;
+      opacity: 0.7;
+    }
+  </style>
+</head>
+<body>
+  <div class="controls">
+    <label for="province">Province:</label>
+    <select id="province">
+      <option value="">-- Select Province --</option>
+    </select>
+
+    <label for="municipality">Municipality:</label>
+    <select id="municipality" disabled>
+      <option value="">-- Select Municipality --</option>
+    </select>
+  </div>
+
+  <div id="map"></div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    var map = L.map('map').setView([7.2, 124.3], 7);
+
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '&copy; OpenStreetMap'
+    }).addTo(map);
+
+    // Info control
+    var info = L.control();
+    info.onAdd = function () {
+      this._div = L.DomUtil.create('div', 'info');
+      this.update();
+      return this._div;
+    };
+    info.update = function (props) {
+      this._div.innerHTML = '<h4>BARMM Info</h4>' +
+        (props
+          ? `<b>${props.Mun_Name || props.Prov_Name}</b><br/>` +
+            (props.Prov_Name ? `Province: ${props.Prov_Name}<br/>` : "") +
+            `PSGC: ${props.PSGC}<br/>Value: ${sampleData[props.PSGC] || 'N/A'}`
+          : 'Hover over a feature');
+    };
+    info.addTo(map);
+
+    // Legend
+    var legend = L.control({position: 'bottomright'});
+    legend.onAdd = function () {
+      var div = L.DomUtil.create('div', 'legend'),
+          grades = [0, 20, 40, 60, 80, 100];
+      for (var i = 0; i < grades.length; i++) {
+        div.innerHTML +=
+          '<i style="background:' + getColor(grades[i] + 1) + '"></i> ' +
+          grades[i] + (grades[i + 1] ? '&ndash;' + grades[i + 1] + '<br>' : '+');
+      }
+      return div;
+    };
+    legend.addTo(map);
+
+    // Color scale
+    function getColor(d) {
+      return d > 100 ? '#800026' :
+             d > 80  ? '#BD0026' :
+             d > 60  ? '#E31A1C' :
+             d > 40  ? '#FC4E2A' :
+             d > 20  ? '#FD8D3C' :
+             d > 0   ? '#FEB24C' :
+                        '#FFEDA0';
+    }
+
+    function style(feature) {
+      return {
+        fillColor: getColor(sampleData[feature.properties.PSGC]),
+        weight: 1,
+        opacity: 1,
+        color: 'white',
+        dashArray: '3',
+        fillOpacity: 0.7
+      };
+    }
+
+    function highlightFeature(e) {
+      var layer = e.target;
+      layer.setStyle({
+        weight: 2,
+        color: '#666',
+        dashArray: '',
+        fillOpacity: 0.9
+      });
+      layer.bringToFront();
+      info.update(layer.feature.properties);
+    }
+
+    function resetHighlight(e) {
+      municipalityLayer.resetStyle(e.target);
+      info.update();
+    }
+
+    function zoomToFeature(e) {
+      map.fitBounds(e.target.getBounds());
+    }
+
+    function onEachFeature(feature, layer) {
+      layer.on({
+        mouseover: highlightFeature,
+        mouseout: resetHighlight,
+        click: zoomToFeature
+      });
+      layer.bindPopup(
+        `<b>${feature.properties.Mun_Name}</b><br/>` +
+        `Province: ${feature.properties.Prov_Name}<br/>` +
+        `PSGC: ${feature.properties.PSGC}<br/>` +
+        `Value: ${sampleData[feature.properties.PSGC] || 'N/A'}`
+      );
+    }
+
+    // SAMPLE data
+    var sampleData = {
+      "150702000": 80, // Basilan
+      "150704000": 55, // Lamitan City
+      "153601000": 75, // Cotabato City
+      "153805000": 45, // Marawi City
+      "153601001": 30,
+      "153805001": 90
+    };
+
+    var municipalityLayer;
+    var allMunicipalities = []; // store all features
+
+    // Fetch municipalities
+    fetch("https://portal.georisk.gov.ph/arcgis/rest/services/PSA/Municipality/MapServer/2/query?where=Reg_Name='BARMM'&outFields=*&f=geojson")
+      .then(res => res.json())
+      .then(data => {
+        municipalityLayer = L.geoJson(data, {
+          style: style,
+          onEachFeature: onEachFeature
+        }).addTo(map);
+
+        allMunicipalities = data.features;
+
+        // Populate province dropdown
+        let provinces = [...new Set(allMunicipalities.map(f => f.properties.Prov_Name))].sort();
+        let provinceSelect = document.getElementById("province");
+        provinces.forEach(prov => {
+          let opt = document.createElement("option");
+          opt.value = prov;
+          opt.textContent = prov;
+          provinceSelect.appendChild(opt);
+        });
+
+        map.fitBounds(municipalityLayer.getBounds());
+      });
+
+    // Province filter
+    document.getElementById("province").addEventListener("change", function() {
+      let selectedProv = this.value;
+      let muniSelect = document.getElementById("municipality");
+      muniSelect.innerHTML = "<option value=''>-- Select Municipality --</option>";
+
+      if (selectedProv) {
+        // enable municipality dropdown
+        muniSelect.disabled = false;
+
+        let munis = allMunicipalities.filter(f => f.properties.Prov_Name === selectedProv);
+        munis.forEach(m => {
+          let opt = document.createElement("option");
+          opt.value = m.properties.PSGC;
+          opt.textContent = m.properties.Mun_Name;
+          muniSelect.appendChild(opt);
+        });
+
+        // zoom to province
+        let bounds = L.geoJson(allMunicipalities.filter(f => f.properties.Prov_Name === selectedProv)).getBounds();
+        map.fitBounds(bounds);
+      } else {
+        muniSelect.disabled = true;
+      }
+    });
+
+    // Municipality filter
+    document.getElementById("municipality").addEventListener("change", function() {
+      let selectedPSGC = this.value;
+      if (selectedPSGC) {
+        let muni = allMunicipalities.find(f => f.properties.PSGC === selectedPSGC);
+        if (muni) {
+          let layer = L.geoJson(muni);
+          map.fitBounds(layer.getBounds());
+          layer.eachLayer(l => {
+            l.setStyle({ fillColor: "#FFD700", weight: 3, color: "red" });
+            l.addTo(map);
+            setTimeout(() => map.removeLayer(l), 3000); // highlight for 3s
+          });
+        }
+      }
+    });
+  </script>
+</body>
+</html>

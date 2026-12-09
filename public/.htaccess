@@ -1,0 +1,6 @@
+RewriteEngine On
+
+
+# Allow URLs without .php
+RewriteCond %{REQUEST_FILENAME}.php -f
+RewriteRule ^(.+)$ $1.php [L]

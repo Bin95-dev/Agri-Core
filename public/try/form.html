@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Distribution Form</title>
+  <script>
+    function addItemRow() {
+      const container = document.getElementById("items");
+      const row = document.createElement("div");
+      row.innerHTML = `
+        <input type="text" name="item[]" placeholder="Item name" required>
+        <input type="number" name="quantity[]" placeholder="Quantity" required>
+        <button type="button" onclick="this.parentElement.remove()">Remove</button>
+      `;
+      container.appendChild(row);
+    }
+  </script>
+</head>
+<body>
+  <h2>Distribute Items</h2>
+  <form action="backed.php" method="POST">
+    <label>Recipient:</label><br>
+    <input type="text" name="recipient" required><br><br>
+
+    <label>Purpose:</label><br>
+    <textarea name="purpose"></textarea><br><br>
+
+    <label>Distributed By:</label><br>
+    <input type="text" name="distributed_by" required><br><br>
+
+    <label>Date:</label><br>
+    <input type="date" name="date" required><br><br>
+
+    <h3>Items</h3>
+    <div id="items"></div>
+    <button type="button" onclick="addItemRow()">Add Item</button><br><br>
+
+    <button type="submit">Submit</button>
+  </form>
+</body>
+</html>
