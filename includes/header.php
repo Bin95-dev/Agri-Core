@@ -68,26 +68,28 @@ $navGroup = function ($id, $icon, $label, array $children) use ($current_page, $
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
 
   <style>
+    /* Green tokens matching the login page: deep green sidebar, green accent, slate neutrals, mono for small data */
     :root {
-      --sb-bg: #06732a;
-      --sb-bg-hover: rgba(255, 255, 255, .08);
-      --sb-bg-active: rgba(255, 255, 255, .14);
-      --sb-text: rgba(255, 255, 255, .78);
+      --sb-bg: #052e16;
+      --sb-bg-hover: rgba(255, 255, 255, .06);
+      --sb-bg-active: rgba(34, 197, 94, .22);
+      --sb-text: rgba(226, 240, 230, .74);
       --sb-text-strong: #ffffff;
-      --sb-border: rgba(255, 255, 255, .1);
-      --sb-accent: #7bd3a8;
+      --sb-border: rgba(255, 255, 255, .09);
+      --sb-accent: #4ade80;
       --sb-width: 268px;
       --sb-width-collapsed: 72px;
-      --page-bg: #f4f6f8;
+      --page-bg: #f6faf7;
       --surface: #ffffff;
-      --border: #e3e8ee;
-      --text: #1a2433;
-      --muted: #6b7788;
-      --primary: #088e2d;
-      --danger: #c8372d;
+      --border: #e1ebe4;
+      --text: #0f172a;
+      --muted: #64748b;
+      --primary: #16a34a;
+      --danger: #d6336c;
+      --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
       --speed: .22s;
     }
 
@@ -111,7 +113,7 @@ $navGroup = function ($id, $icon, $label, array $children) use ($current_page, $
       position: fixed;
       inset: 0 auto 0 0;
       width: var(--sb-width);
-      background: var(--sb-bg);
+      background: linear-gradient(170deg, #052e16 0%, #14532d 140%);
       color: var(--sb-text-strong);
       display: flex;
       flex-direction: column;
@@ -139,17 +141,20 @@ $navGroup = function ($id, $icon, $label, array $children) use ($current_page, $
       object-fit: contain;
     }
 
+    /* Brand mark: green square, letters bottom right */
     .brand-mark {
       display: none;
       width: 40px;
       height: 40px;
-      border-radius: 10px;
-      background: rgba(255, 255, 255, .14);
+      border-radius: 6px;
+      background: var(--primary);
       color: #fff;
+      font-family: var(--mono);
       font-weight: 700;
       font-size: .95rem;
-      align-items: center;
-      justify-content: center;
+      align-items: flex-end;
+      justify-content: flex-end;
+      padding: 0 5px 3px 0;
       flex-shrink: 0;
     }
 
@@ -159,19 +164,22 @@ $navGroup = function ($id, $icon, $label, array $children) use ($current_page, $
       gap: 12px;
       margin: 14px 12px 6px;
       padding: 10px 12px;
-      border-radius: 12px;
+      border-radius: 8px;
       background: var(--sb-bg-hover);
+      border: 1px solid var(--sb-border);
     }
 
     .user-avatar {
-      width: 38px;
-      height: 38px;
-      border-radius: 10px;
-      background: rgba(255, 255, 255, .18);
+      width: 36px;
+      height: 36px;
+      border-radius: 6px;
+      background: var(--primary);
+      color: #fff;
       display: grid;
       place-items: center;
+      font-family: var(--mono);
       font-weight: 600;
-      font-size: .85rem;
+      font-size: .8rem;
       flex-shrink: 0;
     }
 
@@ -182,14 +190,15 @@ $navGroup = function ($id, $icon, $label, array $children) use ($current_page, $
 
     .user-name {
       font-weight: 600;
-      font-size: .9rem;
+      font-size: .88rem;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
 
     .user-role {
-      font-size: .76rem;
+      font-family: var(--mono);
+      font-size: .72rem;
       color: var(--sb-text);
       white-space: nowrap;
       overflow: hidden;
@@ -200,8 +209,8 @@ $navGroup = function ($id, $icon, $label, array $children) use ($current_page, $
       width: 8px;
       height: 8px;
       border-radius: 50%;
-      background: var(--sb-accent);
-      box-shadow: 0 0 0 3px rgba(123, 211, 168, .25);
+      background: #4ade80;
+      box-shadow: 0 0 0 3px rgba(74, 222, 128, .22);
       flex-shrink: 0;
     }
 
@@ -221,10 +230,10 @@ $navGroup = function ($id, $icon, $label, array $children) use ($current_page, $
       display: flex;
       align-items: center;
       gap: 12px;
-      padding: 10px 12px;
-      border-radius: 10px;
+      padding: 9px 12px;
+      border-radius: 6px;
       color: var(--sb-text);
-      font-size: .9rem;
+      font-size: .88rem;
       font-weight: 500;
       text-decoration: none;
       transition: background var(--speed), color var(--speed);
@@ -239,6 +248,10 @@ $navGroup = function ($id, $icon, $label, array $children) use ($current_page, $
       background: var(--sb-bg-active);
       color: var(--sb-text-strong);
       font-weight: 600;
+    }
+
+    .nav-link.active .nav-icon {
+      color: var(--sb-accent);
     }
 
     .nav-link.active::before {
@@ -266,7 +279,7 @@ $navGroup = function ($id, $icon, $label, array $children) use ($current_page, $
       width: 22px;
       display: grid;
       place-items: center;
-      font-size: 1.05rem;
+      font-size: 1.02rem;
       flex-shrink: 0;
     }
 
@@ -293,8 +306,8 @@ $navGroup = function ($id, $icon, $label, array $children) use ($current_page, $
     }
 
     .submenu .nav-link {
-      padding: 8px 10px;
-      font-size: .86rem;
+      padding: 7px 10px;
+      font-size: .84rem;
       gap: 10px;
     }
 
@@ -305,13 +318,14 @@ $navGroup = function ($id, $icon, $label, array $children) use ($current_page, $
     }
 
     .nav-link.logout:hover {
-      background: rgba(200, 55, 45, .25);
+      background: rgba(214, 51, 108, .22);
     }
 
     .sidebar-footer {
       padding: 12px;
       border-top: 1px solid var(--sb-border);
-      font-size: .76rem;
+      font-family: var(--mono);
+      font-size: .72rem;
       color: var(--sb-text);
       text-align: center;
     }
@@ -321,9 +335,19 @@ $navGroup = function ($id, $icon, $label, array $children) use ($current_page, $
       align-items: center;
       justify-content: center;
       gap: 8px;
-      border-radius: 8px;
+      border-radius: 6px;
+      font-family: 'Inter', system-ui, sans-serif;
       font-size: .82rem;
+      font-weight: 500;
       margin-bottom: 8px;
+      border-color: var(--sb-border);
+      color: var(--sb-text);
+    }
+
+    .sidebar-footer .btn:hover {
+      background: var(--sb-bg-hover);
+      border-color: rgba(255, 255, 255, .2);
+      color: #fff;
     }
 
     .sidebar::-webkit-scrollbar,
@@ -332,7 +356,7 @@ $navGroup = function ($id, $icon, $label, array $children) use ($current_page, $
     }
 
     .sidebar-nav::-webkit-scrollbar-thumb {
-      background: rgba(255, 255, 255, .18);
+      background: rgba(255, 255, 255, .16);
       border-radius: 3px;
     }
 
@@ -373,17 +397,20 @@ $navGroup = function ($id, $icon, $label, array $children) use ($current_page, $
       justify-content: center;
       padding: 8px 0;
       background: transparent;
+      border-color: transparent;
     }
 
     /* Tooltip for the collapsed rail */
     .nav-tip {
       position: fixed;
       transform: translateY(-50%);
-      background: #1a2433;
+      background: #052e16;
+      border: 1px solid rgba(255, 255, 255, .12);
       color: #fff;
-      padding: 6px 10px;
-      border-radius: 6px;
-      font-size: .8rem;
+      padding: 5px 10px;
+      border-radius: 4px;
+      font-family: var(--mono);
+      font-size: .76rem;
       white-space: nowrap;
       z-index: 2000;
       pointer-events: none;
@@ -412,9 +439,9 @@ $navGroup = function ($id, $icon, $label, array $children) use ($current_page, $
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      height: 60px;
+      height: 56px;
       padding: 0 20px;
-      background: rgba(255, 255, 255, .92);
+      background: rgba(255, 255, 255, .94);
       backdrop-filter: blur(8px);
       border-bottom: 1px solid var(--border);
     }
@@ -428,27 +455,28 @@ $navGroup = function ($id, $icon, $label, array $children) use ($current_page, $
     }
 
     .menu-btn {
-      width: 38px;
-      height: 38px;
+      width: 36px;
+      height: 36px;
       display: grid;
       place-items: center;
-      border: 1px solid var(--border);
-      border-radius: 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
       background: #fff;
       color: var(--text);
-      font-size: 1.15rem;
+      font-size: 1.1rem;
       cursor: pointer;
     }
 
     .menu-btn:hover {
-      background: #f4f6f8;
+      background: var(--page-bg);
+      border-color: #94a3b8;
     }
 
     .crumbs {
       display: flex;
       align-items: center;
       gap: 8px;
-      font-size: .9rem;
+      font-size: .88rem;
       color: var(--muted);
       white-space: nowrap;
       overflow: hidden;
@@ -461,16 +489,18 @@ $navGroup = function ($id, $icon, $label, array $children) use ($current_page, $
       text-overflow: ellipsis;
     }
 
+    /* Chips read like type annotations */
     .topbar-chip {
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      padding: 6px 12px;
-      border: 1px solid var(--border);
-      border-radius: 999px;
-      background: #fff;
-      font-size: .8rem;
-      color: var(--text);
+      padding: 4px 10px;
+      border-radius: 4px;
+      background: #e6f6ec;
+      font-family: var(--mono);
+      font-size: .76rem;
+      font-weight: 500;
+      color: #166534;
       white-space: nowrap;
     }
 
@@ -486,7 +516,7 @@ $navGroup = function ($id, $icon, $label, array $children) use ($current_page, $
       display: none;
       position: fixed;
       inset: 0;
-      background: rgba(16, 24, 40, .5);
+      background: rgba(5, 46, 22, .55);
       z-index: 1035;
     }
 
@@ -499,7 +529,7 @@ $navGroup = function ($id, $icon, $label, array $children) use ($current_page, $
 
       body.sb-open .sidebar {
         transform: translateX(0);
-        box-shadow: 0 0 40px rgba(0, 0, 0, .3);
+        box-shadow: 0 0 40px rgba(0, 0, 0, .35);
       }
 
       body.sb-open .sb-overlay {
@@ -522,11 +552,12 @@ $navGroup = function ($id, $icon, $label, array $children) use ($current_page, $
 
     /* ---------- Dark mode ---------- */
     body.dark-mode {
-      --page-bg: #121615;
-      --surface: #1b211f;
-      --border: #2a3330;
-      --text: #e6ece9;
-      --muted: #94a19b;
+      --page-bg: #07130c;
+      --surface: #0e1f15;
+      --border: #1a3324;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --primary: #22c55e;
       background: var(--page-bg);
       color: var(--text);
     }
@@ -536,17 +567,22 @@ $navGroup = function ($id, $icon, $label, array $children) use ($current_page, $
     }
 
     body.dark-mode .sidebar {
-      background: #0a2a20;
+      background: linear-gradient(170deg, #020c05 0%, #052e16 160%);
     }
 
     body.dark-mode .topbar {
-      background: rgba(27, 33, 31, .92);
+      background: rgba(14, 31, 21, .94);
     }
 
-    body.dark-mode .menu-btn,
-    body.dark-mode .topbar-chip {
+    body.dark-mode .menu-btn {
       background: var(--surface);
       color: var(--text);
+      border-color: var(--border);
+    }
+
+    body.dark-mode .topbar-chip {
+      background: rgba(34, 197, 94, .16);
+      color: #86efac;
     }
 
     @media (prefers-reduced-motion: reduce) {

@@ -77,7 +77,7 @@ $farmersStats = $pdo->query("SELECT COUNT(*) AS total_farmers FROM (SELECT rsbsa
 $disStats = $pdo->query("SELECT COUNT(DISTINCT id) AS total_distributed FROM distributions")->fetch(PDO::FETCH_ASSOC);
 $arStats = $pdo->query("SELECT COUNT(DISTINCT id) AS total_AR FROM acknowledgement")->fetch(PDO::FETCH_ASSOC);
 
-// Program distribution (doughnut), largest first
+// Program distribution, largest first
 $programLabels = [];
 $programCounts = [];
 try {
@@ -114,7 +114,6 @@ while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
     $provinceCounts[] = (int) $row['total_rsbsa'];
 }
 
-// Province chart grows with the number of provinces so labels never get squeezed
 $provinceHeight = max(340, count($provinceLabels) * 38 + 60);
 
 include __DIR__ . '/../includes/header.php';
@@ -125,450 +124,398 @@ $fmt = fn($n) => number_format((int) $n);
 <script src="https://cdn.jsdelivr.net/npm/apexcharts@3.54.1/dist/apexcharts.min.js"></script>
 
 <style>
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
 
+    /* TypeScript-inspired tokens: TS blue, slate neutrals, monospace for data */
     :root {
-        --ag-bg: #f4f6f8;
-        --ag-surface: #ffffff;
-        --ag-border: #e3e8ee;
-        --ag-text: #1a2433;
-        --ag-muted: #6b7788;
-        --ag-primary: #1f6f54;
-        --ag-primary-dark: #17573f;
-        --ag-primary-soft: #e8f3ee;
-        --ag-amber: #b7791f;
-        --ag-amber-soft: #fdf3dc;
-        --ag-blue: #2563a8;
-        --ag-blue-soft: #e6effa;
-        --ag-red: #c8372d;
-        --ag-red-soft: #fdecea;
-        --ag-violet: #6a4fb3;
-        --ag-violet-soft: #efeafa;
-        --ag-radius: 12px;
+        --ts-blue: #3178c6;
+        --ts-blue-dark: #235a97;
+        --ts-blue-soft: #eaf2fb;
+        --ts-navy: #0b1b33;
+        --ts-bg: #f6f8fb;
+        --ts-surface: #ffffff;
+        --ts-border: #e1e7ef;
+        --ts-border-strong: #cbd5e1;
+        --ts-text: #0f172a;
+        --ts-muted: #64748b;
+        --ts-green: #1a9d6a;
+        --ts-green-soft: #e4f6ee;
+        --ts-amber: #b7791f;
+        --ts-amber-soft: #fdf3dc;
+        --ts-red: #d6336c;
+        --ts-red-soft: #fde8ef;
+        --ts-violet: #6d5ad6;
+        --ts-violet-soft: #eeeafc;
+        --ts-radius: 8px;
+        --ts-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     }
 
-    .ag-page {
+    .ts-page {
         font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
-        background: var(--ag-bg);
-        color: var(--ag-text);
+        background: var(--ts-bg);
+        color: var(--ts-text);
         min-height: 100vh;
         padding: 28px 24px 48px;
         -webkit-font-smoothing: antialiased;
     }
 
-    .ag-container {
+    .ts-container {
         max-width: 1320px;
         margin: 0 auto;
     }
 
     /* Header */
-    .ag-top {
+    .ts-top {
         display: flex;
         flex-wrap: wrap;
-        align-items: flex-end;
+        align-items: center;
         justify-content: space-between;
         gap: 16px;
+        padding-bottom: 20px;
         margin-bottom: 24px;
+        border-bottom: 1px solid var(--ts-border);
     }
 
-    .ag-top h1 {
-        font-size: 1.6rem;
+    .ts-title {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+    }
+
+    .ts-logo {
+        width: 44px;
+        height: 44px;
+        border-radius: 6px;
+        background: var(--ts-blue);
+        color: #fff;
+        display: grid;
+        place-items: end end;
+        padding: 0 5px 3px 0;
+        font-family: var(--ts-mono);
+        font-weight: 700;
+        font-size: 1.05rem;
+        flex-shrink: 0;
+    }
+
+    .ts-top h1 {
+        font-size: 1.5rem;
         font-weight: 700;
         letter-spacing: -0.02em;
-        margin: 0 0 4px;
+        margin: 0 0 2px;
     }
 
-    .ag-top p {
+    .ts-top p {
         margin: 0;
-        color: var(--ag-muted);
-        font-size: .95rem;
+        color: var(--ts-muted);
+        font-size: .92rem;
     }
 
-    .ag-top-actions {
+    .ts-top p strong {
+        color: var(--ts-text);
+        font-weight: 600;
+    }
+
+    .ts-top-actions {
         display: flex;
         gap: 10px;
         flex-wrap: wrap;
     }
 
-    .ag-btn {
+    .ts-btn {
         display: inline-flex;
         align-items: center;
         gap: 8px;
-        padding: 9px 16px;
-        border-radius: 8px;
-        border: 1px solid #d3dbe4;
+        padding: 8px 14px;
+        border-radius: 6px;
+        border: 1px solid var(--ts-border-strong);
         background: #fff;
-        color: var(--ag-text);
+        color: var(--ts-text);
         font-weight: 600;
-        font-size: .88rem;
+        font-size: .86rem;
         cursor: pointer;
         text-decoration: none;
         transition: background .15s, border-color .15s;
     }
 
-    .ag-btn:hover {
-        background: #f4f6f8;
-        color: var(--ag-text);
+    .ts-btn:hover {
+        background: var(--ts-bg);
+        border-color: #94a3b8;
+        color: var(--ts-text);
     }
 
-    .ag-btn.primary {
-        background: var(--ag-primary);
-        border-color: var(--ag-primary);
+    .ts-btn.primary {
+        background: var(--ts-blue);
+        border-color: var(--ts-blue);
         color: #fff;
     }
 
-    .ag-btn.primary:hover {
-        background: var(--ag-primary-dark);
-        border-color: var(--ag-primary-dark);
+    .ts-btn.primary:hover {
+        background: var(--ts-blue-dark);
+        border-color: var(--ts-blue-dark);
         color: #fff;
     }
 
-    .ag-btn.icon {
-        padding: 7px 10px;
+    .ts-btn.icon {
+        padding: 6px 9px;
     }
 
-    .ag-btn:focus-visible {
-        outline: 3px solid rgba(31, 111, 84, .35);
+    .ts-btn:focus-visible,
+    .ts-tools input:focus-visible {
+        outline: 3px solid rgba(49, 120, 198, .35);
         outline-offset: 2px;
     }
 
+    .ts-btn:disabled {
+        opacity: .55;
+        cursor: not-allowed;
+    }
+
     /* Banner */
-    .ag-banner {
+    .ts-banner {
         display: flex;
         align-items: center;
         gap: 14px;
-        padding: 14px 18px;
+        padding: 12px 16px;
         margin-bottom: 20px;
-        background: var(--ag-amber-soft);
-        border: 1px solid #f1d9a0;
-        border-radius: 10px;
-        font-size: .92rem;
+        background: var(--ts-blue-soft);
+        border: 1px solid #bcd5ef;
+        border-left: 4px solid var(--ts-blue);
+        border-radius: 6px;
+        font-size: .9rem;
     }
 
-    .ag-banner i {
-        color: var(--ag-amber);
-        font-size: 1.2rem;
+    .ts-banner i {
+        color: var(--ts-blue);
+        font-size: 1.15rem;
     }
 
-    .ag-banner .ag-btn {
+    .ts-banner .ts-btn {
         margin-left: auto;
     }
 
     /* Section titles */
-    .ag-label {
-        font-size: .95rem;
+    .ts-label {
+        font-size: .92rem;
         font-weight: 600;
-        margin: 28px 0 12px;
+        margin: 0 0 12px;
     }
 
-    .ag-label:first-of-type {
-        margin-top: 0;
+    .ts-label.spaced {
+        margin-top: 28px;
     }
 
     /* Grids */
-    .ag-grid {
+    .ts-grid {
         display: grid;
         gap: 16px;
     }
 
-    .ag-kpis-4 {
+    .ts-kpis-4 {
         grid-template-columns: repeat(4, 1fr);
     }
 
-    .ag-kpis-5 {
+    .ts-kpis-5 {
         grid-template-columns: repeat(5, 1fr);
     }
 
-    .ag-row-2 {
+    .ts-row-2 {
         grid-template-columns: repeat(2, 1fr);
         margin-top: 20px;
     }
 
-    .ag-row-3 {
+    .ts-row-3 {
         grid-template-columns: 1fr 1.4fr;
         margin-top: 20px;
     }
 
     @media (max-width: 1200px) {
-        .ag-kpis-5 {
+        .ts-kpis-5 {
             grid-template-columns: repeat(3, 1fr);
         }
     }
 
     @media (max-width: 992px) {
-
-        .ag-kpis-4 {
+        .ts-kpis-4 {
             grid-template-columns: repeat(2, 1fr);
         }
 
-        .ag-row-2,
-        .ag-row-3 {
+        .ts-row-2,
+        .ts-row-3 {
             grid-template-columns: 1fr;
         }
     }
 
     @media (max-width: 640px) {
 
-        .ag-kpis-4,
-        .ag-kpis-5 {
+        .ts-kpis-4,
+        .ts-kpis-5 {
             grid-template-columns: repeat(2, 1fr);
         }
 
-        .ag-page {
+        .ts-page {
             padding: 20px 14px 40px;
         }
     }
 
     /* KPI */
-    .ag-kpi {
+    .ts-kpi {
         display: flex;
         align-items: center;
         gap: 14px;
-        padding: 18px;
-        background: var(--ag-surface);
-        border: 1px solid var(--ag-border);
-        border-radius: var(--ag-radius);
-        box-shadow: 0 1px 2px rgba(16, 24, 40, .04);
+        padding: 16px;
+        background: var(--ts-surface);
+        border: 1px solid var(--ts-border);
+        border-radius: var(--ts-radius);
         text-decoration: none;
         color: inherit;
     }
 
-    a.ag-kpi:hover {
-        border-color: #b9c6d3;
+    a.ts-kpi:hover {
+        border-color: var(--ts-blue);
         color: inherit;
     }
 
-    .ag-kpi-icon {
-        width: 44px;
-        height: 44px;
-        border-radius: 12px;
+    .ts-kpi-icon {
+        width: 40px;
+        height: 40px;
+        border-radius: 6px;
         display: grid;
         place-items: center;
-        font-size: 1.25rem;
+        font-size: 1.15rem;
         flex-shrink: 0;
     }
 
-    .ag-kpi-value {
-        font-size: 1.65rem;
-        font-weight: 700;
-        letter-spacing: -0.02em;
+    .ts-kpi-value {
+        font-family: var(--ts-mono);
+        font-size: 1.5rem;
+        font-weight: 600;
+        letter-spacing: -0.03em;
         line-height: 1.1;
     }
 
-    .ag-kpi-label {
-        font-size: .82rem;
-        color: var(--ag-muted);
-        margin-top: 2px;
-    }
-
-    .tone-green {
-        background: var(--ag-primary-soft);
-        color: var(--ag-primary);
-    }
-
-    .tone-amber {
-        background: var(--ag-amber-soft);
-        color: var(--ag-amber);
+    .ts-kpi-label {
+        font-size: .8rem;
+        color: var(--ts-muted);
+        margin-top: 3px;
     }
 
     .tone-blue {
-        background: var(--ag-blue-soft);
-        color: var(--ag-blue);
+        background: var(--ts-blue-soft);
+        color: var(--ts-blue);
+    }
+
+    .tone-green {
+        background: var(--ts-green-soft);
+        color: var(--ts-green);
+    }
+
+    .tone-amber {
+        background: var(--ts-amber-soft);
+        color: var(--ts-amber);
     }
 
     .tone-red {
-        background: var(--ag-red-soft);
-        color: var(--ag-red);
+        background: var(--ts-red-soft);
+        color: var(--ts-red);
     }
 
     .tone-violet {
-        background: var(--ag-violet-soft);
-        color: var(--ag-violet);
+        background: var(--ts-violet-soft);
+        color: var(--ts-violet);
     }
 
     /* Panels */
-    .ag-panel {
-        background: var(--ag-surface);
-        border: 1px solid var(--ag-border);
-        border-radius: var(--ag-radius);
-        box-shadow: 0 1px 2px rgba(16, 24, 40, .04);
+    .ts-panel {
+        background: var(--ts-surface);
+        border: 1px solid var(--ts-border);
+        border-radius: var(--ts-radius);
         display: flex;
         flex-direction: column;
         min-width: 0;
+        overflow: hidden;
     }
 
-    .ag-panel-head {
+    .ts-panel-head {
         display: flex;
         align-items: center;
         justify-content: space-between;
         gap: 12px;
         flex-wrap: wrap;
-        padding: 16px 20px;
-        border-bottom: 1px solid var(--ag-border);
+        padding: 14px 20px;
+        border-bottom: 1px solid var(--ts-border);
+        background: #fbfcfe;
     }
 
-    .ag-panel-head h2 {
-        font-size: .98rem;
+    .ts-panel-head h2 {
+        font-size: .95rem;
         font-weight: 600;
         margin: 0;
     }
 
-    .ag-panel-head small {
+    .ts-panel-head small {
         display: block;
         font-weight: 400;
         font-size: .78rem;
-        color: var(--ag-muted);
+        color: var(--ts-muted);
+        margin-top: 2px;
     }
 
-    .ag-tools {
+    .ts-tools {
         display: flex;
         align-items: center;
         gap: 8px;
     }
 
-    .ag-tools input[type="month"] {
-        border: 1px solid #d3dbe4;
-        border-radius: 8px;
-        padding: 6px 10px;
-        font-size: .85rem;
-        font-family: inherit;
-        color: var(--ag-text);
+    .ts-tools input[type="month"] {
+        border: 1px solid var(--ts-border-strong);
+        border-radius: 6px;
+        padding: 5px 10px;
+        font-size: .82rem;
+        font-family: var(--ts-mono);
+        color: var(--ts-text);
+        background: #fff;
     }
 
-    .ag-panel-body {
+    .ts-panel-body {
         padding: 20px;
         flex: 1;
     }
 
-    .ag-chart {
+    .ts-chart {
         position: relative;
         height: 300px;
     }
 
-    .ag-chart.tall {
+    .ts-chart.tall {
         height: 360px;
     }
 
-    .ag-empty {
+    .ts-empty {
         display: grid;
         place-items: center;
         height: 100%;
         min-height: 160px;
-        color: var(--ag-muted);
+        color: var(--ts-muted);
         font-size: .9rem;
         text-align: center;
     }
 
-    /* Chart extras: stat chip, doughnut + legend, scrollable list */
-    .ag-chip {
+    /* Type chip: reads like a type annotation */
+    .ts-chip {
         display: inline-flex;
         align-items: center;
-        gap: 6px;
-        padding: 4px 10px;
-        border-radius: 999px;
-        background: var(--ag-primary-soft);
-        color: var(--ag-primary);
-        font-size: .78rem;
+        padding: 3px 10px;
+        border-radius: 4px;
+        background: var(--ts-blue-soft);
+        color: var(--ts-blue-dark);
+        font-family: var(--ts-mono);
+        font-size: .76rem;
         font-weight: 600;
         white-space: nowrap;
-    }
-
-    .ag-donut {
-        display: grid;
-        grid-template-columns: minmax(170px, 240px) 1fr;
-        gap: 24px;
-        align-items: center;
-    }
-
-    .ag-donut.stack {
-        grid-template-columns: 1fr;
-    }
-
-    .ag-donut-canvas {
-        position: relative;
-        height: 240px;
-    }
-
-    .ag-donut.stack .ag-donut-canvas {
-        height: 250px;
-    }
-
-    @media (max-width: 640px) {
-        .ag-donut {
-            grid-template-columns: 1fr;
-        }
-    }
-
-    .ag-legend {
-        list-style: none;
-        margin: 0;
-        padding: 0;
-        max-height: 260px;
-        overflow-y: auto;
-    }
-
-    .ag-legend li {
-        display: grid;
-        grid-template-columns: 10px 1fr auto auto;
-        align-items: center;
-        gap: 10px;
-        padding: 8px 6px;
-        border-bottom: 1px solid var(--ag-border);
-        font-size: .86rem;
-        cursor: pointer;
-        border-radius: 6px;
-        transition: background .12s, opacity .12s;
-    }
-
-    .ag-legend li:last-child {
-        border-bottom: 0;
-    }
-
-    .ag-legend li:hover {
-        background: #f4f6f8;
-    }
-
-    .ag-legend li.off {
-        opacity: .4;
-    }
-
-    .ag-legend li.off .ag-lg-name {
-        text-decoration: line-through;
-    }
-
-    .ag-lg-dot {
-        width: 10px;
-        height: 10px;
-        border-radius: 3px;
-    }
-
-    .ag-lg-name {
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-    }
-
-    .ag-lg-val {
-        font-weight: 600;
-        font-variant-numeric: tabular-nums;
-    }
-
-    .ag-lg-pct {
-        color: var(--ag-muted);
-        font-variant-numeric: tabular-nums;
-        min-width: 44px;
-        text-align: right;
-    }
-
-    .ag-scroll-chart {
-        max-height: 420px;
-        overflow-y: auto;
-        overflow-x: hidden;
-        padding-right: 4px;
     }
 
     /* Status radial + list */
-    .ag-status {
+    .ts-status {
         display: grid;
         grid-template-columns: minmax(220px, 1fr) 1fr;
         gap: 12px;
@@ -576,18 +523,18 @@ $fmt = fn($n) => number_format((int) $n);
     }
 
     @media (max-width: 640px) {
-        .ag-status {
+        .ts-status {
             grid-template-columns: 1fr;
         }
     }
 
-    .ag-st-list {
+    .ts-st-list {
         display: flex;
         flex-direction: column;
         gap: 16px;
     }
 
-    .ag-st-top {
+    .ts-st-top {
         display: flex;
         align-items: center;
         gap: 8px;
@@ -595,47 +542,47 @@ $fmt = fn($n) => number_format((int) $n);
         margin-bottom: 6px;
     }
 
-    .ag-st-dot {
+    .ts-st-dot {
         width: 10px;
         height: 10px;
-        border-radius: 50%;
+        border-radius: 3px;
         flex-shrink: 0;
     }
 
-    .ag-st-name {
+    .ts-st-name {
         font-weight: 500;
     }
 
-    .ag-st-count {
+    .ts-st-count {
         margin-left: auto;
-        font-weight: 700;
-        font-variant-numeric: tabular-nums;
+        font-family: var(--ts-mono);
+        font-weight: 600;
     }
 
-    .ag-st-pct {
-        color: var(--ag-muted);
-        min-width: 46px;
+    .ts-st-pct {
+        color: var(--ts-muted);
+        min-width: 50px;
         text-align: right;
-        font-size: .8rem;
-        font-variant-numeric: tabular-nums;
+        font-family: var(--ts-mono);
+        font-size: .78rem;
     }
 
-    .ag-track {
+    .ts-track {
         height: 6px;
-        border-radius: 999px;
-        background: #eef1f5;
+        border-radius: 3px;
+        background: #edf1f6;
         overflow: hidden;
     }
 
-    .ag-track>span {
+    .ts-track>span {
         display: block;
         height: 100%;
-        border-radius: 999px;
+        border-radius: 3px;
         transition: width .7s cubic-bezier(.2, .8, .2, 1);
     }
 
-    /* Ranked progress list (program distribution) */
-    .ag-rank {
+    /* Ranked list */
+    .ts-rank {
         list-style: none;
         margin: 0;
         padding: 0;
@@ -646,7 +593,7 @@ $fmt = fn($n) => number_format((int) $n);
         gap: 16px;
     }
 
-    .ag-rank-top {
+    .ts-rank-top {
         display: flex;
         align-items: baseline;
         gap: 10px;
@@ -654,95 +601,103 @@ $fmt = fn($n) => number_format((int) $n);
         font-size: .88rem;
     }
 
-    .ag-rank-no {
+    .ts-rank-no {
         width: 22px;
         height: 22px;
-        border-radius: 7px;
+        border-radius: 4px;
         display: grid;
         place-items: center;
+        font-family: var(--ts-mono);
         font-size: .72rem;
-        font-weight: 700;
+        font-weight: 600;
         color: #fff;
         flex-shrink: 0;
         align-self: center;
     }
 
-    .ag-rank-name {
+    .ts-rank-name {
         font-weight: 500;
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
     }
 
-    .ag-rank-val {
+    .ts-rank-val {
         margin-left: auto;
-        font-weight: 700;
-        font-variant-numeric: tabular-nums;
+        font-family: var(--ts-mono);
+        font-weight: 600;
     }
 
-    .ag-rank-pct {
-        color: var(--ag-muted);
-        font-size: .8rem;
-        min-width: 46px;
+    .ts-rank-pct {
+        color: var(--ts-muted);
+        font-family: var(--ts-mono);
+        font-size: .78rem;
+        min-width: 50px;
         text-align: right;
-        font-variant-numeric: tabular-nums;
     }
 
-    .ag-rank .ag-track {
+    .ts-rank .ts-track {
         height: 8px;
     }
 
     .apexcharts-tooltip {
-        border-radius: 8px !important;
-        box-shadow: 0 8px 24px rgba(16, 24, 40, .15) !important;
+        border-radius: 6px !important;
+        box-shadow: 0 8px 24px rgba(15, 23, 42, .15) !important;
     }
 
     /* Table */
-    .ag-table {
+    .ts-table {
         width: 100%;
         border-collapse: collapse;
         font-size: .9rem;
     }
 
-    .ag-table th {
+    .ts-table th {
         text-align: left;
         font-size: .78rem;
         font-weight: 600;
-        color: var(--ag-muted);
+        color: var(--ts-muted);
         padding: 10px 20px;
-        background: #f9fafb;
-        border-bottom: 1px solid var(--ag-border);
+        background: #f8fafc;
+        border-bottom: 1px solid var(--ts-border);
     }
 
-    .ag-table td {
+    .ts-table td {
         padding: 12px 20px;
-        border-bottom: 1px solid var(--ag-border);
+        border-bottom: 1px solid var(--ts-border);
         vertical-align: middle;
     }
 
-    .ag-table tr:last-child td {
+    .ts-table tr:last-child td {
         border-bottom: 0;
     }
 
-    .ag-table tbody tr:hover {
-        background: #f9fafb;
+    .ts-table tbody tr:hover {
+        background: #f8fafc;
     }
 
-    .ag-table small {
-        color: var(--ag-muted);
+    .ts-table small {
+        color: var(--ts-muted);
     }
 
-    .ag-pill {
+    .ts-date {
+        font-family: var(--ts-mono);
+        font-size: .8rem;
+        color: var(--ts-muted);
+    }
+
+    .ts-pill {
         display: inline-flex;
         align-items: center;
         gap: 6px;
-        padding: 3px 10px;
-        border-radius: 999px;
-        font-size: .76rem;
+        padding: 2px 9px;
+        border-radius: 4px;
+        font-family: var(--ts-mono);
+        font-size: .74rem;
         font-weight: 600;
     }
 
-    .ag-pill::before {
+    .ts-pill::before {
         content: "";
         width: 6px;
         height: 6px;
@@ -750,31 +705,31 @@ $fmt = fn($n) => number_format((int) $n);
         background: currentColor;
     }
 
-    .ag-pill.pending {
-        background: var(--ag-amber-soft);
-        color: var(--ag-amber);
+    .ts-pill.pending {
+        background: var(--ts-amber-soft);
+        color: var(--ts-amber);
     }
 
-    .ag-pill.approved {
-        background: var(--ag-primary-soft);
-        color: var(--ag-primary);
+    .ts-pill.approved {
+        background: var(--ts-green-soft);
+        color: var(--ts-green);
     }
 
-    .ag-pill.rejected {
-        background: var(--ag-red-soft);
-        color: var(--ag-red);
+    .ts-pill.rejected {
+        background: var(--ts-red-soft);
+        color: var(--ts-red);
     }
 
-    .ag-pill.in_review {
-        background: var(--ag-blue-soft);
-        color: var(--ag-blue);
+    .ts-pill.in_review {
+        background: var(--ts-blue-soft);
+        color: var(--ts-blue);
     }
 
     /* Policy modal */
-    .ag-overlay {
+    .ts-overlay {
         position: fixed;
         inset: 0;
-        background: rgba(16, 24, 40, .6);
+        background: rgba(11, 27, 51, .65);
         display: none;
         align-items: center;
         justify-content: center;
@@ -783,14 +738,14 @@ $fmt = fn($n) => number_format((int) $n);
         backdrop-filter: blur(3px);
     }
 
-    .ag-overlay.active {
+    .ts-overlay.active {
         display: flex;
     }
 
-    .ag-modal {
+    .ts-modal {
         background: #fff;
-        border-radius: 14px;
-        box-shadow: 0 24px 60px rgba(16, 24, 40, .3);
+        border-radius: 10px;
+        box-shadow: 0 24px 60px rgba(11, 27, 51, .35);
         max-width: 880px;
         width: 100%;
         max-height: 90vh;
@@ -798,94 +753,88 @@ $fmt = fn($n) => number_format((int) $n);
         display: flex;
         flex-direction: column;
         font-family: 'Inter', system-ui, sans-serif;
+        color: var(--ts-text);
     }
 
-    .ag-modal-head {
+    .ts-modal-head {
         display: flex;
         align-items: center;
         gap: 14px;
-        padding: 18px 24px;
-        border-bottom: 1px solid var(--ag-border);
+        padding: 16px 24px;
+        border-bottom: 1px solid var(--ts-border);
     }
 
-    .ag-modal-logo {
-        width: 44px;
-        height: 44px;
-        border-radius: 10px;
-        background: var(--ag-primary);
-        color: #fff;
-        display: grid;
-        place-items: center;
-        font-weight: 700;
-        flex-shrink: 0;
-    }
-
-    .ag-modal-head h1 {
+    .ts-modal-head h1 {
         font-size: 1.05rem;
         margin: 0;
         font-weight: 600;
     }
 
-    .ag-modal-head p {
+    .ts-modal-head p {
         margin: 0;
         font-size: .8rem;
-        color: var(--ag-muted);
+        color: var(--ts-muted);
     }
 
-    .ag-modal-close {
+    .ts-modal-close {
         margin-left: auto;
         border: 0;
         background: transparent;
         font-size: 1.5rem;
         line-height: 1;
-        color: var(--ag-muted);
-        border-radius: 8px;
+        color: var(--ts-muted);
+        border-radius: 6px;
         padding: 4px 10px;
         cursor: pointer;
     }
 
-    .ag-modal-close:hover {
-        background: #f4f6f8;
+    .ts-modal-close:hover {
+        background: var(--ts-bg);
     }
 
-    .ag-modal-body {
+    .ts-modal-body {
         overflow-y: auto;
         padding: 24px;
         line-height: 1.6;
         font-size: .92rem;
     }
 
-    .ag-policy {
+    .ts-policy {
         padding: 16px 18px;
-        border: 1px solid var(--ag-border);
-        border-left: 4px solid var(--ag-primary);
-        border-radius: 8px;
+        border: 1px solid var(--ts-border);
+        border-left: 4px solid var(--ts-blue);
+        border-radius: 6px;
         margin-bottom: 14px;
     }
 
-    .ag-policy h2 {
+    .ts-policy h2 {
         font-size: .98rem;
         font-weight: 600;
         margin: 0 0 8px;
     }
 
-    .ag-policy p:last-child,
-    .ag-policy ul:last-child {
+    .ts-policy p:last-child,
+    .ts-policy ul:last-child {
         margin-bottom: 0;
     }
 
-    .ag-modal-foot {
+    .ts-modal-foot {
         display: flex;
         justify-content: space-between;
         gap: 12px;
         padding: 12px 24px;
-        border-top: 1px solid var(--ag-border);
-        background: #f9fafb;
+        border-top: 1px solid var(--ts-border);
+        background: #f8fafc;
         font-size: .8rem;
-        color: var(--ag-muted);
+        color: var(--ts-muted);
     }
 
-    .ag-ack {
+    .ts-modal-foot strong {
+        font-family: var(--ts-mono);
+        color: var(--ts-text);
+    }
+
+    .ts-ack {
         display: flex;
         flex-wrap: wrap;
         gap: 12px;
@@ -893,17 +842,12 @@ $fmt = fn($n) => number_format((int) $n);
         margin-top: 14px;
     }
 
-    .ag-ack label {
+    .ts-ack label {
         display: flex;
         gap: 10px;
         align-items: center;
         flex: 1;
         min-width: 240px;
-    }
-
-    .ag-btn:disabled {
-        opacity: .55;
-        cursor: not-allowed;
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -913,167 +857,170 @@ $fmt = fn($n) => number_format((int) $n);
     }
 
     @media print {
-        .ag-page>*:not(.ag-overlay) {
+        .ts-page>*:not(.ts-overlay) {
             display: none !important;
         }
     }
 </style>
 
-<div class="ag-page">
-    <div class="ag-container">
+<div class="ts-page">
+    <div class="ts-container">
 
         <?php if (!$policies_accepted && $show_policy_modal): ?>
-            <div class="ag-banner" role="alert">
-                <i class="bi bi-exclamation-circle"></i>
+            <div class="ts-banner" role="alert">
+                <i class="bi bi-info-circle"></i>
                 <div><strong>Action required:</strong> accept the system policies to keep using AgriCore.</div>
-                <button class="ag-btn primary" onclick="openPolicyModal()">Review policies</button>
+                <button class="ts-btn primary" onclick="openPolicyModal()">Review policies</button>
             </div>
         <?php endif; ?>
 
         <!-- Header -->
-        <div class="ag-top">
-            <div>
-                <h1>Dashboard</h1>
-                <p>Welcome back, <strong><?= htmlspecialchars($user['first_name'] ?? 'User') ?></strong>. Here is where things stand today.</p>
+        <div class="ts-top">
+            <div class="ts-title">
+                <div class="ts-logo" aria-hidden="true">AG</div>
+                <div>
+                    <h1>Dashboard</h1>
+                    <p>Welcome back, <strong><?= htmlspecialchars($user['first_name'] ?? 'User') ?></strong>. Here is where things stand today.</p>
+                </div>
             </div>
-            <div class="ag-top-actions">
-                <button class="ag-btn" onclick="openPolicyModal()">
+            <div class="ts-top-actions">
+                <button class="ts-btn" onclick="openPolicyModal()">
                     <i class="bi bi-file-earmark-text"></i> Policies
                 </button>
-                <button class="ag-btn primary">
+                <button class="ts-btn primary">
                     <i class="bi bi-plus-lg"></i> New document
                 </button>
             </div>
         </div>
 
         <!-- KPIs: documents -->
-        <h2 class="ag-label">Documents</h2>
-        <div class="ag-grid ag-kpis-4">
-            <div class="ag-kpi">
-                <div class="ag-kpi-icon tone-green"><i class="bi bi-folder2-open"></i></div>
+        <h2 class="ts-label">Documents</h2>
+        <div class="ts-grid ts-kpis-4">
+            <div class="ts-kpi">
+                <div class="ts-kpi-icon tone-blue"><i class="bi bi-folder2-open"></i></div>
                 <div>
-                    <div class="ag-kpi-value"><?= $fmt($docStats['total']) ?></div>
-                    <div class="ag-kpi-label">Total documents</div>
+                    <div class="ts-kpi-value"><?= $fmt($docStats['total']) ?></div>
+                    <div class="ts-kpi-label">Total documents</div>
                 </div>
             </div>
-            <div class="ag-kpi">
-                <div class="ag-kpi-icon tone-amber"><i class="bi bi-clock"></i></div>
+            <div class="ts-kpi">
+                <div class="ts-kpi-icon tone-amber"><i class="bi bi-clock"></i></div>
                 <div>
-                    <div class="ag-kpi-value"><?= $fmt($docStats['pending']) ?></div>
-                    <div class="ag-kpi-label">Pending review</div>
+                    <div class="ts-kpi-value"><?= $fmt($docStats['pending']) ?></div>
+                    <div class="ts-kpi-label">Pending review</div>
                 </div>
             </div>
-            <div class="ag-kpi">
-                <div class="ag-kpi-icon tone-green"><i class="bi bi-check-circle"></i></div>
+            <div class="ts-kpi">
+                <div class="ts-kpi-icon tone-green"><i class="bi bi-check-circle"></i></div>
                 <div>
-                    <div class="ag-kpi-value"><?= $fmt($docStats['approved']) ?></div>
-                    <div class="ag-kpi-label">Approved</div>
+                    <div class="ts-kpi-value"><?= $fmt($docStats['approved']) ?></div>
+                    <div class="ts-kpi-label">Approved</div>
                 </div>
             </div>
-            <div class="ag-kpi">
-                <div class="ag-kpi-icon tone-red"><i class="bi bi-x-circle"></i></div>
+            <div class="ts-kpi">
+                <div class="ts-kpi-icon tone-red"><i class="bi bi-x-circle"></i></div>
                 <div>
-                    <div class="ag-kpi-value"><?= $fmt($docStats['rejected']) ?></div>
-                    <div class="ag-kpi-label">Rejected</div>
+                    <div class="ts-kpi-value"><?= $fmt($docStats['rejected']) ?></div>
+                    <div class="ts-kpi-label">Rejected</div>
                 </div>
             </div>
         </div>
 
         <!-- KPIs: operations -->
-        <h2 class="ag-label">Operations</h2>
-        <div class="ag-grid ag-kpis-5">
-            <a class="ag-kpi" href="user_management.php">
-                <div class="ag-kpi-icon tone-blue"><i class="bi bi-people"></i></div>
+        <h2 class="ts-label spaced">Operations</h2>
+        <div class="ts-grid ts-kpis-5">
+            <a class="ts-kpi" href="user_management.php">
+                <div class="ts-kpi-icon tone-blue"><i class="bi bi-people"></i></div>
                 <div>
-                    <div class="ag-kpi-value"><?= $fmt($userStats['total_users']) ?></div>
-                    <div class="ag-kpi-label">Users</div>
+                    <div class="ts-kpi-value"><?= $fmt($userStats['total_users']) ?></div>
+                    <div class="ts-kpi-label">Users</div>
                 </div>
             </a>
-            <div class="ag-kpi">
-                <div class="ag-kpi-icon tone-amber"><i class="bi bi-box-seam"></i></div>
+            <div class="ts-kpi">
+                <div class="ts-kpi-icon tone-amber"><i class="bi bi-box-seam"></i></div>
                 <div>
-                    <div class="ag-kpi-value"><?= $fmt($comStats['total_commdoties']) ?></div>
-                    <div class="ag-kpi-label">Commodities</div>
+                    <div class="ts-kpi-value"><?= $fmt($comStats['total_commdoties']) ?></div>
+                    <div class="ts-kpi-label">Commodities</div>
                 </div>
             </div>
-            <div class="ag-kpi">
-                <div class="ag-kpi-icon tone-green"><i class="bi bi-tree"></i></div>
+            <div class="ts-kpi">
+                <div class="ts-kpi-icon tone-green"><i class="bi bi-tree"></i></div>
                 <div>
-                    <div class="ag-kpi-value"><?= $fmt($farmersStats['total_farmers']) ?></div>
-                    <div class="ag-kpi-label">Farmers</div>
+                    <div class="ts-kpi-value"><?= $fmt($farmersStats['total_farmers']) ?></div>
+                    <div class="ts-kpi-label">Farmers</div>
                 </div>
             </div>
-            <div class="ag-kpi">
-                <div class="ag-kpi-icon tone-violet"><i class="bi bi-truck"></i></div>
+            <div class="ts-kpi">
+                <div class="ts-kpi-icon tone-violet"><i class="bi bi-truck"></i></div>
                 <div>
-                    <div class="ag-kpi-value"><?= $fmt($disStats['total_distributed']) ?></div>
-                    <div class="ag-kpi-label">Distributed</div>
+                    <div class="ts-kpi-value"><?= $fmt($disStats['total_distributed']) ?></div>
+                    <div class="ts-kpi-label">Distributed</div>
                 </div>
             </div>
-            <div class="ag-kpi">
-                <div class="ag-kpi-icon tone-blue"><i class="bi bi-clipboard-data"></i></div>
+            <div class="ts-kpi">
+                <div class="ts-kpi-icon tone-blue"><i class="bi bi-clipboard-data"></i></div>
                 <div>
-                    <div class="ag-kpi-value"><?= $fmt($arStats['total_AR']) ?></div>
-                    <div class="ag-kpi-label">Acknowledgement receipts</div>
+                    <div class="ts-kpi-value"><?= $fmt($arStats['total_AR']) ?></div>
+                    <div class="ts-kpi-label">Acknowledgement receipts</div>
                 </div>
             </div>
         </div>
 
         <!-- Row: status radial + program ranking -->
-        <div class="ag-grid ag-row-2">
-            <section class="ag-panel">
-                <div class="ag-panel-head">
+        <div class="ts-grid ts-row-2">
+            <section class="ts-panel">
+                <div class="ts-panel-head">
                     <h2>Document status<small>Share of documents by status</small></h2>
-                    <div class="ag-tools">
+                    <div class="ts-tools">
                         <input type="month" id="monthFilterBar" aria-label="Filter by month">
-                        <button class="ag-btn icon" id="downloadBarChart" title="Download chart" aria-label="Download chart">
+                        <button class="ts-btn icon" id="downloadBarChart" title="Download chart" aria-label="Download chart">
                             <i class="bi bi-download"></i>
                         </button>
-                        <button class="ag-btn icon" id="printBarChart" title="Print chart" aria-label="Print chart">
+                        <button class="ts-btn icon" id="printBarChart" title="Print chart" aria-label="Print chart">
                             <i class="bi bi-printer"></i>
                         </button>
                     </div>
                 </div>
-                <div class="ag-panel-body">
-                    <div class="ag-status">
+                <div class="ts-panel-body">
+                    <div class="ts-status">
                         <div id="documentRadial"></div>
-                        <div class="ag-st-list" id="statusList"></div>
+                        <div class="ts-st-list" id="statusList"></div>
                     </div>
                 </div>
             </section>
 
-            <section class="ag-panel">
-                <div class="ag-panel-head">
+            <section class="ts-panel">
+                <div class="ts-panel-head">
                     <h2>Program distribution<small>Acknowledgement receipts by banner program</small></h2>
                     <?php if ($programCounts): ?>
-                        <span class="ag-chip"><?= $fmt(array_sum($programCounts)) ?> receipts</span>
+                        <span class="ts-chip"><?= $fmt(array_sum($programCounts)) ?> receipts</span>
                     <?php endif; ?>
                 </div>
-                <div class="ag-panel-body">
+                <div class="ts-panel-body">
                     <?php if ($programCounts):
-                        $rankColors = ['#1f6f54', '#2563a8', '#d4932a', '#6a4fb3', '#c8372d', '#2a9d8f', '#d17a22', '#4f6d8f', '#8a9a3b', '#a64d79'];
+                        $rankColors = ['#3178c6', '#1a9d6a', '#f5a524', '#6d5ad6', '#d6336c', '#0ea5b7', '#235a97', '#8b9a46', '#ef7b45', '#64748b'];
                         $rankTotal = max(1, array_sum($programCounts));
                         $rankMax = max($programCounts);
                         ?>
-                        <ol class="ag-rank">
+                        <ol class="ts-rank">
                             <?php foreach ($programLabels as $i => $label):
                                 $color = $rankColors[$i % count($rankColors)];
                                 $count = $programCounts[$i];
                                 ?>
                                 <li>
-                                    <div class="ag-rank-top">
-                                        <span class="ag-rank-no" style="background:<?= $color ?>"><?= $i + 1 ?></span>
-                                        <span class="ag-rank-name"><?= htmlspecialchars($label) ?></span>
-                                        <span class="ag-rank-val"><?= $fmt($count) ?></span>
-                                        <span class="ag-rank-pct"><?= number_format($count / $rankTotal * 100, 1) ?>%</span>
+                                    <div class="ts-rank-top">
+                                        <span class="ts-rank-no" style="background:<?= $color ?>"><?= $i + 1 ?></span>
+                                        <span class="ts-rank-name"><?= htmlspecialchars($label) ?></span>
+                                        <span class="ts-rank-val"><?= $fmt($count) ?></span>
+                                        <span class="ts-rank-pct"><?= number_format($count / $rankTotal * 100, 1) ?>%</span>
                                     </div>
-                                    <div class="ag-track"><span style="width:<?= round($count / $rankMax * 100, 1) ?>%; background:<?= $color ?>"></span></div>
+                                    <div class="ts-track"><span style="width:<?= round($count / $rankMax * 100, 1) ?>%; background:<?= $color ?>"></span></div>
                                 </li>
                             <?php endforeach; ?>
                         </ol>
                     <?php else: ?>
-                        <div class="ag-chart">
-                            <div class="ag-empty">No acknowledgement receipts recorded yet.</div>
+                        <div class="ts-chart">
+                            <div class="ts-empty">No acknowledgement receipts recorded yet.</div>
                         </div>
                     <?php endif; ?>
                 </div>
@@ -1081,38 +1028,38 @@ $fmt = fn($n) => number_format((int) $n);
         </div>
 
         <!-- Row: stock treemap + farmers columns -->
-        <div class="ag-grid ag-row-3">
-            <section class="ag-panel">
-                <div class="ag-panel-head">
+        <div class="ts-grid ts-row-3">
+            <section class="ts-panel">
+                <div class="ts-panel-head">
                     <h2>Stock per commodity<small>Tile size shows share of total stock</small></h2>
                     <?php if ($commodityStocks): ?>
-                        <span class="ag-chip"><?= $fmt(array_sum($commodityStocks)) ?> total</span>
+                        <span class="ts-chip"><?= $fmt(array_sum($commodityStocks)) ?> total</span>
                     <?php endif; ?>
                 </div>
-                <div class="ag-panel-body">
+                <div class="ts-panel-body">
                     <?php if ($commodityStocks): ?>
                         <div id="stockTreemap"></div>
                     <?php else: ?>
-                        <div class="ag-chart tall">
-                            <div class="ag-empty">No seed stock recorded yet.</div>
+                        <div class="ts-chart tall">
+                            <div class="ts-empty">No seed stock recorded yet.</div>
                         </div>
                     <?php endif; ?>
                 </div>
             </section>
 
-            <section class="ag-panel">
-                <div class="ag-panel-head">
+            <section class="ts-panel">
+                <div class="ts-panel-head">
                     <h2>Farmers per province<small>Unique RSBSA numbers</small></h2>
                     <?php if ($provinceCounts): ?>
-                        <span class="ag-chip"><?= $fmt(array_sum($provinceCounts)) ?> farmers</span>
+                        <span class="ts-chip"><?= $fmt(array_sum($provinceCounts)) ?> farmers</span>
                     <?php endif; ?>
                 </div>
-                <div class="ag-panel-body">
+                <div class="ts-panel-body">
                     <?php if ($provinceCounts): ?>
                         <div id="farmersColumns"></div>
                     <?php else: ?>
-                        <div class="ag-chart tall">
-                            <div class="ag-empty">No farmer records yet.</div>
+                        <div class="ts-chart tall">
+                            <div class="ts-empty">No farmer records yet.</div>
                         </div>
                     <?php endif; ?>
                 </div>
@@ -1120,13 +1067,13 @@ $fmt = fn($n) => number_format((int) $n);
         </div>
 
         <!-- Recent documents -->
-        <section class="ag-panel" style="margin-top:20px;">
-            <div class="ag-panel-head">
+        <section class="ts-panel" style="margin-top:20px;">
+            <div class="ts-panel-head">
                 <h2>Recent documents<small>Latest five submissions</small></h2>
-                <a class="ag-btn" href="documents.php">View all</a>
+                <a class="ts-btn" href="documents.php">View all</a>
             </div>
             <div style="overflow-x:auto;">
-                <table class="ag-table">
+                <table class="ts-table">
                     <thead>
                         <tr>
                             <th>Document</th>
@@ -1146,17 +1093,17 @@ $fmt = fn($n) => number_format((int) $n);
                                         <small><?= htmlspecialchars($doc['document_type'] ?? 'Document') ?></small>
                                     </td>
                                     <td>
-                                        <span class="ag-pill <?= $statusKey ?>">
+                                        <span class="ts-pill <?= $statusKey ?>">
                                             <?= htmlspecialchars(ucfirst(str_replace('_', ' ', $status))) ?>
                                         </span>
                                     </td>
-                                    <td><small><?= date('M j, Y', strtotime($doc['created_at'])) ?></small></td>
+                                    <td><span class="ts-date"><?= date('M j, Y', strtotime($doc['created_at'])) ?></span></td>
                                 </tr>
                             <?php endforeach; ?>
                         <?php else: ?>
                             <tr>
                                 <td colspan="3">
-                                    <div class="ag-empty">No documents yet. Use New document to add the first one.</div>
+                                    <div class="ts-empty">No documents yet. Use New document to add the first one.</div>
                                 </td>
                             </tr>
                         <?php endif; ?>
@@ -1170,19 +1117,19 @@ $fmt = fn($n) => number_format((int) $n);
 
 <!-- Policy modal -->
 <?php if (!$policies_accepted && $show_policy_modal): ?>
-    <div class="ag-overlay active" id="policyModal">
-        <div class="ag-modal" role="dialog" aria-modal="true" aria-labelledby="policyTitle">
-            <div class="ag-modal-head">
-                <div class="ag-modal-logo" aria-hidden="true">AG</div>
+    <div class="ts-overlay active" id="policyModal">
+        <div class="ts-modal" role="dialog" aria-modal="true" aria-labelledby="policyTitle">
+            <div class="ts-modal-head">
+                <div class="ts-logo" aria-hidden="true">AG</div>
                 <div>
                     <h1 id="policyTitle">AgriCore system policies</h1>
                     <p>Guidelines for using the Agriculture Database Management System. Version 1.0, effective October 31, 2025.</p>
                 </div>
-                <button class="ag-modal-close" id="closeModal" aria-label="Close policies">&times;</button>
+                <button class="ts-modal-close" id="closeModal" aria-label="Close policies">&times;</button>
             </div>
 
-            <div class="ag-modal-body">
-                <section class="ag-policy">
+            <div class="ts-modal-body">
+                <section class="ts-policy">
                     <h2>System usage policy</h2>
                     <p>AgriCore is used to register, profile, and manage farmer data for program planning and distribution of agricultural inputs.</p>
                     <ul>
@@ -1193,7 +1140,7 @@ $fmt = fn($n) => number_format((int) $n);
                     </ul>
                 </section>
 
-                <section class="ag-policy">
+                <section class="ts-policy">
                     <h2>Privacy policy (summary)</h2>
                     <p>We collect farmer and project data necessary to deliver services. Consult the full privacy policy for legal details.</p>
                     <ul>
@@ -1205,7 +1152,7 @@ $fmt = fn($n) => number_format((int) $n);
                     </ul>
                 </section>
 
-                <section class="ag-policy">
+                <section class="ts-policy">
                     <h2>Terms and conditions (key points)</h2>
                     <ul>
                         <li>By using AgriCore, you agree to follow these policies and to use the system for official purposes only.</li>
@@ -1215,12 +1162,12 @@ $fmt = fn($n) => number_format((int) $n);
                     </ul>
                 </section>
 
-                <section class="ag-policy">
+                <section class="ts-policy">
                     <h2>Disclaimer</h2>
                     <p>The system and its reports are provided "as is". Users must verify critical data, such as beneficiary lists, before using it in formal decisions. The system operator is not liable for decisions made solely on unverified output.</p>
                 </section>
 
-                <section class="ag-policy">
+                <section class="ts-policy">
                     <h2>Help, reporting, and contacts</h2>
                     <p>If you find data errors, security incidents, or technical issues:</p>
                     <ul>
@@ -1230,23 +1177,23 @@ $fmt = fn($n) => number_format((int) $n);
                     </ul>
                 </section>
 
-                <section class="ag-policy">
+                <section class="ts-policy">
                     <h2>Acknowledgment</h2>
                     <p>Check the box and select <strong>I agree</strong> to record your acceptance of these policies.</p>
-                    <div class="ag-ack">
+                    <div class="ts-ack">
                         <label>
                             <input id="ackCheckbox" type="checkbox">
                             <span>I have read, understood, and agree to follow these policies.</span>
                         </label>
                         <div style="display:flex; gap:8px;">
-                            <button id="agreeBtn" class="ag-btn primary" disabled>I agree</button>
-                            <button id="downloadBtn" class="ag-btn"><i class="bi bi-printer"></i> Print / PDF</button>
+                            <button id="agreeBtn" class="ts-btn primary" disabled>I agree</button>
+                            <button id="downloadBtn" class="ts-btn"><i class="bi bi-printer"></i> Print / PDF</button>
                         </div>
                     </div>
                 </section>
             </div>
 
-            <div class="ag-modal-foot">
+            <div class="ts-modal-foot">
                 <span>Last updated: October 31, 2025</span>
                 <span>Policy ID: <strong>AG-PLCY-001</strong></span>
             </div>
@@ -1328,11 +1275,11 @@ $fmt = fn($n) => number_format((int) $n);
     });
 
     /* ---------- Charts (ApexCharts) ---------- */
-    const INK = '#1a2433';
-    const MUTED = '#6b7788';
-    const GRID = 'rgba(16, 24, 40, 0.07)';
+    const INK = '#0f172a';
+    const MUTED = '#64748b';
+    const GRID = 'rgba(15, 23, 42, 0.07)';
     const FONT = "Inter, system-ui, sans-serif";
-    const PALETTE = ['#1f6f54', '#2563a8', '#d4932a', '#6a4fb3', '#c8372d', '#2a9d8f', '#d17a22', '#4f6d8f', '#8a9a3b', '#a64d79'];
+    const PALETTE = ['#3178c6', '#1a9d6a', '#f5a524', '#6d5ad6', '#d6336c', '#0ea5b7', '#235a97', '#8b9a46', '#ef7b45', '#64748b'];
     const nf = new Intl.NumberFormat();
     const fmtNum = n => nf.format(Math.round(n));
 
@@ -1340,10 +1287,10 @@ $fmt = fn($n) => number_format((int) $n);
 
         /* ---------- Document status: radial rings + progress list ---------- */
         const STATUS = [
-            { key: 'pending', label: 'Pending', color: '#d4932a' },
-            { key: 'in_review', label: 'In review', color: '#2563a8' },
-            { key: 'approved', label: 'Approved', color: '#1f6f54' },
-            { key: 'rejected', label: 'Rejected', color: '#c8372d' }
+            { key: 'pending', label: 'Pending', color: '#f5a524' },
+            { key: 'in_review', label: 'In review', color: '#3178c6' },
+            { key: 'approved', label: 'Approved', color: '#1a9d6a' },
+            { key: 'rejected', label: 'Rejected', color: '#d6336c' }
         ];
         const radialEl = document.getElementById('documentRadial');
         const listEl = document.getElementById('statusList');
@@ -1356,11 +1303,11 @@ $fmt = fn($n) => number_format((int) $n);
 
             listEl.innerHTML = STATUS.map((s, i) =>
                 '<div>' +
-                '<div class="ag-st-top"><span class="ag-st-dot" style="background:' + s.color + '"></span>' +
-                '<span class="ag-st-name">' + s.label + '</span>' +
-                '<span class="ag-st-count">' + fmtNum(counts[i]) + '</span>' +
-                '<span class="ag-st-pct">' + pct[i].toFixed(1) + '%</span></div>' +
-                '<div class="ag-track"><span style="width:' + pct[i] + '%; background:' + s.color + '"></span></div>' +
+                '<div class="ts-st-top"><span class="ts-st-dot" style="background:' + s.color + '"></span>' +
+                '<span class="ts-st-name">' + s.label + '</span>' +
+                '<span class="ts-st-count">' + fmtNum(counts[i]) + '</span>' +
+                '<span class="ts-st-pct">' + pct[i].toFixed(1) + '%</span></div>' +
+                '<div class="ts-track"><span style="width:' + pct[i] + '%; background:' + s.color + '"></span></div>' +
                 '</div>'
             ).join('');
 
@@ -1381,12 +1328,13 @@ $fmt = fn($n) => number_format((int) $n);
                         startAngle: -135,
                         endAngle: 135,
                         hollow: { size: '36%' },
-                        track: { background: '#eef1f5', margin: 6, strokeWidth: '100%' },
+                        track: { background: '#edf1f6', margin: 6, strokeWidth: '100%' },
                         dataLabels: {
                             name: { fontSize: '12px', color: MUTED, offsetY: -8 },
                             value: {
-                                fontSize: '26px',
-                                fontWeight: 700,
+                                fontSize: '24px',
+                                fontWeight: 600,
+                                fontFamily: "'JetBrains Mono', monospace",
                                 color: INK,
                                 offsetY: 2,
                                 formatter: v => v + '%'
@@ -1468,7 +1416,7 @@ $fmt = fn($n) => number_format((int) $n);
                 chart: { type: 'treemap', height: 360, fontFamily: FONT, toolbar: { show: false }, animations: { speed: 700 } },
                 series: [{ data: data }],
                 colors: PALETTE,
-                plotOptions: { treemap: { distributed: true, enableShades: false } },
+                plotOptions: { treemap: { distributed: true, enableShades: false, borderRadius: 4 } },
                 stroke: { width: 3, colors: ['#ffffff'] },
                 dataLabels: {
                     enabled: true,
@@ -1483,7 +1431,7 @@ $fmt = fn($n) => number_format((int) $n);
             }).render();
         }
 
-        /* ---------- Farmers per province: gradient columns ---------- */
+        /* ---------- Farmers per province: columns ---------- */
         const farmersEl = document.getElementById('farmersColumns');
         if (farmersEl) {
             const labels = <?= json_encode($provinceLabels, JSON_UNESCAPED_UNICODE) ?>;
@@ -1500,17 +1448,17 @@ $fmt = fn($n) => number_format((int) $n);
                     labels: { rotate: -30, rotateAlways: false, trim: true, style: { colors: INK, fontSize: '12px', fontWeight: 500 } }
                 },
                 yaxis: { labels: { formatter: v => fmtNum(v), style: { colors: MUTED } } },
-                colors: ['#1f6f54'],
+                colors: ['#3178c6'],
                 fill: {
                     type: 'gradient',
-                    gradient: { shade: 'light', type: 'vertical', opacityFrom: 1, opacityTo: 0.7, stops: [0, 100] }
+                    gradient: { shade: 'light', type: 'vertical', opacityFrom: 1, opacityTo: 0.75, stops: [0, 100] }
                 },
-                plotOptions: { bar: { borderRadius: 8, columnWidth: '48%', dataLabels: { position: 'top' } } },
+                plotOptions: { bar: { borderRadius: 4, columnWidth: '48%', dataLabels: { position: 'top' } } },
                 dataLabels: {
                     enabled: true,
                     offsetY: -24,
                     formatter: v => fmtNum(v),
-                    style: { fontSize: '12px', fontWeight: 700, colors: [INK] }
+                    style: { fontSize: '12px', fontWeight: 600, fontFamily: "'JetBrains Mono', monospace", colors: [INK] }
                 },
                 grid: { borderColor: GRID, strokeDashArray: 4, padding: { top: 12 } },
                 tooltip: {

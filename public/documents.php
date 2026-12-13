@@ -21,29 +21,33 @@ include __DIR__ . '/../includes/header.php';
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 
 <style>
+    /* TypeScript-inspired tokens: TS blue, slate neutrals, monospace for data */
     .docs-page {
         --ink: #0f172a;
         --ink-soft: #475569;
         --ink-mute: #94a3b8;
-        --line: #e2e8f0;
+        --line: #e1e7ef;
+        --line-strong: #cbd5e1;
         --surface: #ffffff;
         --canvas: #f6f8fb;
-        --brand: #0f766e;
-        --brand-strong: #115e59;
-        --brand-tint: #ccfbf1;
-        --ok: #15803d;
-        --ok-tint: #dcfce7;
-        --warn: #b45309;
-        --warn-tint: #fef3c7;
-        --bad: #b91c1c;
-        --bad-tint: #fee2e2;
-        --radius: 12px;
-        font-family: 'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+        --brand: #3178c6;
+        --brand-strong: #235a97;
+        --brand-tint: #eaf2fb;
+        --ok: #1a9d6a;
+        --ok-tint: #e4f6ee;
+        --warn: #b7791f;
+        --warn-tint: #fdf3dc;
+        --bad: #d6336c;
+        --bad-tint: #fde8ef;
+        --radius: 8px;
+        --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
         color: var(--ink);
         padding-bottom: 3rem;
+        -webkit-font-smoothing: antialiased;
     }
 
     /* ---------- Page header ---------- */
@@ -51,12 +55,14 @@ include __DIR__ . '/../includes/header.php';
         display: flex;
         flex-wrap: wrap;
         gap: 1rem;
-        align-items: flex-end;
+        align-items: center;
         justify-content: space-between;
         padding: 1.5rem 0 1.25rem;
+        margin-bottom: 1.25rem;
+        border-bottom: 1px solid var(--line);
     }
     .docs-page .page-title {
-        font-size: 1.75rem;
+        font-size: 1.5rem;
         font-weight: 700;
         letter-spacing: -0.02em;
         margin: 0;
@@ -64,26 +70,26 @@ include __DIR__ . '/../includes/header.php';
     .docs-page .page-sub {
         margin: .25rem 0 0;
         color: var(--ink-soft);
-        font-size: .95rem;
+        font-size: .92rem;
     }
     .docs-page .head-actions { display: flex; gap: .5rem; flex-wrap: wrap; }
 
     /* ---------- Buttons ---------- */
     .docs-page .btn {
         font-weight: 600;
-        font-size: .9rem;
-        border-radius: 10px;
-        padding: .55rem .95rem;
+        font-size: .86rem;
+        border-radius: 6px;
+        padding: .5rem .9rem;
         display: inline-flex;
         align-items: center;
         justify-content: center;
         gap: .45rem;
-        transition: background-color .15s, border-color .15s, box-shadow .15s;
+        transition: background-color .15s, border-color .15s;
     }
     .docs-page .btn:focus-visible,
     .docs-page .form-select:focus-visible,
     .docs-page .form-control:focus-visible {
-        outline: 3px solid rgba(15, 118, 110, .35);
+        outline: 3px solid rgba(49, 120, 198, .35);
         outline-offset: 1px;
     }
     .docs-page .btn-brand {
@@ -94,17 +100,16 @@ include __DIR__ . '/../includes/header.php';
     .docs-page .btn-brand:hover { background: var(--brand-strong); border-color: var(--brand-strong); color: #fff; }
     .docs-page .btn-ghost {
         background: var(--surface);
-        border: 1px solid var(--line);
+        border: 1px solid var(--line-strong);
         color: var(--ink);
     }
-    .docs-page .btn-ghost:hover { background: var(--canvas); border-color: #cbd5e1; }
+    .docs-page .btn-ghost:hover { background: var(--canvas); border-color: #94a3b8; }
 
     /* ---------- Filter bar ---------- */
     .docs-page .panel {
         background: var(--surface);
         border: 1px solid var(--line);
         border-radius: var(--radius);
-        box-shadow: 0 1px 2px rgba(15, 23, 42, .04);
     }
     .docs-page .filter-bar { padding: 1rem 1.25rem; margin-bottom: 1rem; }
     .docs-page .form-label {
@@ -115,36 +120,38 @@ include __DIR__ . '/../includes/header.php';
     }
     .docs-page .form-select,
     .docs-page .form-control {
-        border-radius: 10px;
-        border: 1px solid var(--line);
-        padding: .55rem .75rem;
-        font-size: .92rem;
+        border-radius: 6px;
+        border: 1px solid var(--line-strong);
+        padding: .5rem .75rem;
+        font-size: .9rem;
         color: var(--ink);
     }
     .docs-page .form-select:focus,
     .docs-page .form-control:focus {
         border-color: var(--brand);
-        box-shadow: 0 0 0 3px rgba(15, 118, 110, .15);
+        box-shadow: 0 0 0 3px rgba(49, 120, 198, .18);
     }
     .docs-page .filter-meta {
         display: flex;
         align-items: center;
+        flex-wrap: wrap;
         gap: .5rem;
         min-height: 1.5rem;
         margin-top: .75rem;
         font-size: .82rem;
         color: var(--ink-soft);
     }
+    /* Chip reads like a type annotation */
     .docs-page .chip {
         display: inline-flex;
         align-items: center;
-        gap: .35rem;
         padding: .15rem .6rem;
-        border-radius: 999px;
+        border-radius: 4px;
         background: var(--brand-tint);
         color: var(--brand-strong);
+        font-family: var(--mono);
         font-weight: 600;
-        font-size: .78rem;
+        font-size: .76rem;
     }
 
     /* ---------- Results (table returned by ajax) ---------- */
@@ -156,7 +163,6 @@ include __DIR__ . '/../includes/header.php';
         background: var(--surface);
         border: 1px solid var(--line);
         border-radius: var(--radius);
-        box-shadow: 0 1px 2px rgba(15, 23, 42, .04);
         overflow: auto;
     }
     .docs-page #documentsContainer table {
@@ -172,7 +178,6 @@ include __DIR__ . '/../includes/header.php';
         color: var(--ink-soft);
         font-size: .78rem;
         font-weight: 600;
-        letter-spacing: .01em;
         padding: .8rem 1rem;
         border-bottom: 1px solid var(--line);
         white-space: nowrap;
@@ -181,28 +186,31 @@ include __DIR__ . '/../includes/header.php';
         padding: .9rem 1rem;
         font-size: .9rem;
         vertical-align: middle;
-        border-bottom: 1px solid #f1f5f9;
+        border-bottom: 1px solid #eef2f7;
     }
     .docs-page #documentsContainer tbody tr:last-child td { border-bottom: 0; }
     .docs-page #documentsContainer tbody tr:hover { background: #f8fafc; }
 
     /* Status badges: restyles whatever .badge classes the ajax markup emits */
     .docs-page #documentsContainer .badge {
+        font-family: var(--mono);
         font-weight: 600;
-        font-size: .76rem;
-        padding: .35rem .65rem;
-        border-radius: 999px;
+        font-size: .74rem;
+        padding: .3rem .6rem;
+        border-radius: 4px;
     }
     .docs-page #documentsContainer .badge.bg-success  { background: var(--ok-tint)   !important; color: var(--ok); }
     .docs-page #documentsContainer .badge.bg-warning  { background: var(--warn-tint) !important; color: var(--warn); }
     .docs-page #documentsContainer .badge.bg-danger   { background: var(--bad-tint)  !important; color: var(--bad); }
     .docs-page #documentsContainer .badge.bg-secondary{ background: #e2e8f0         !important; color: var(--ink-soft); }
+    .docs-page #documentsContainer .badge.bg-info,
+    .docs-page #documentsContainer .badge.bg-primary  { background: var(--brand-tint) !important; color: var(--brand); }
 
     /* Row action buttons */
     .docs-page #documentsContainer .btn-sm {
-        padding: .3rem .6rem;
+        padding: .28rem .6rem;
         font-size: .8rem;
-        border-radius: 8px;
+        border-radius: 6px;
     }
 
     /* Pagination */
@@ -213,11 +221,12 @@ include __DIR__ . '/../includes/header.php';
     }
     .docs-page #documentsContainer .page-link {
         border: 1px solid var(--line);
-        border-radius: 8px !important;
+        border-radius: 6px !important;
         color: var(--ink-soft);
-        font-size: .85rem;
+        font-family: var(--mono);
+        font-size: .8rem;
         font-weight: 500;
-        padding: .4rem .75rem;
+        padding: .38rem .7rem;
     }
     .docs-page #documentsContainer .page-link:hover { background: var(--canvas); color: var(--ink); }
     .docs-page #documentsContainer .page-item.active .page-link {
@@ -232,8 +241,8 @@ include __DIR__ . '/../includes/header.php';
     .docs-page .skeleton-row {
         height: 44px;
         margin-top: .75rem;
-        border-radius: 8px;
-        background: linear-gradient(90deg, #f1f5f9 25%, #e8edf4 37%, #f1f5f9 63%);
+        border-radius: 6px;
+        background: linear-gradient(90deg, #eef2f7 25%, #e4eaf2 37%, #eef2f7 63%);
         background-size: 400% 100%;
         animation: docs-shimmer 1.4s ease infinite;
     }
@@ -245,18 +254,29 @@ include __DIR__ . '/../includes/header.php';
     /* ---------- Review modal ---------- */
     #reviewModal .modal-content {
         border: 0;
-        border-radius: 16px;
-        box-shadow: 0 24px 60px rgba(15, 23, 42, .22);
-        font-family: 'DM Sans', system-ui, sans-serif;
+        border-radius: 10px;
+        box-shadow: 0 24px 60px rgba(11, 27, 51, .3);
+        font-family: 'Inter', system-ui, sans-serif;
+        color: #0f172a;
     }
-    #reviewModal .modal-header { border: 0; padding: 1.5rem 1.5rem .5rem; align-items: flex-start; }
-    #reviewModal .modal-title { font-weight: 700; font-size: 1.2rem; letter-spacing: -0.01em; }
-    #reviewModal .modal-sub { color: #475569; font-size: .88rem; margin: .2rem 0 0; }
-    #reviewModal .modal-body { padding: .75rem 1.5rem 1rem; }
-    #reviewModal .modal-footer { border: 0; padding: .5rem 1.5rem 1.5rem; gap: .5rem; }
+    #reviewModal .modal-header { border-bottom: 1px solid #e1e7ef; padding: 1.1rem 1.5rem; align-items: flex-start; }
+    #reviewModal .modal-title { font-weight: 600; font-size: 1.1rem; letter-spacing: -0.01em; }
+    #reviewModal .modal-sub { color: #475569; font-size: .86rem; margin: .2rem 0 0; }
+    #reviewModal .modal-body { padding: 1.25rem 1.5rem 1rem; }
+    #reviewModal .modal-footer { border-top: 1px solid #e1e7ef; background: #f8fafc; padding: .85rem 1.5rem; gap: .5rem; border-radius: 0 0 10px 10px; }
     #reviewModal .form-label { font-size: .8rem; font-weight: 600; color: #475569; }
-    #reviewModal .form-control { border-radius: 10px; border: 1px solid #e2e8f0; padding: .65rem .8rem; }
-    #reviewModal .form-control:focus { border-color: #0f766e; box-shadow: 0 0 0 3px rgba(15,118,110,.15); }
+    #reviewModal .form-control { border-radius: 6px; border: 1px solid #cbd5e1; padding: .6rem .8rem; }
+    #reviewModal .form-control:focus { border-color: #3178c6; box-shadow: 0 0 0 3px rgba(49,120,198,.18); }
+    #reviewModal .btn {
+        font-weight: 600;
+        font-size: .86rem;
+        border-radius: 6px;
+        padding: .5rem .9rem;
+    }
+    #reviewModal .btn-brand { background: #3178c6; border: 1px solid #3178c6; color: #fff; }
+    #reviewModal .btn-brand:hover { background: #235a97; border-color: #235a97; color: #fff; }
+    #reviewModal .btn-ghost { background: #fff; border: 1px solid #cbd5e1; color: #0f172a; }
+    #reviewModal .btn-ghost:hover { background: #f6f8fb; border-color: #94a3b8; }
 
     .decision-grid { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
     .decision-card { position: relative; }
@@ -265,26 +285,26 @@ include __DIR__ . '/../includes/header.php';
         display: flex;
         align-items: center;
         gap: .65rem;
-        padding: .85rem 1rem;
-        border: 1.5px solid #e2e8f0;
-        border-radius: 12px;
+        padding: .8rem 1rem;
+        border: 1.5px solid #e1e7ef;
+        border-radius: 8px;
         font-weight: 600;
-        font-size: .92rem;
+        font-size: .9rem;
         color: #0f172a;
         background: #fff;
         transition: border-color .15s, background-color .15s;
     }
-    .decision-card .face i { font-size: 1.25rem; }
-    .decision-card.approve .face i { color: #15803d; }
-    .decision-card.reject  .face i { color: #b91c1c; }
+    .decision-card .face i { font-size: 1.2rem; }
+    .decision-card.approve .face i { color: #1a9d6a; }
+    .decision-card.reject  .face i { color: #d6336c; }
     .decision-card:hover .face { border-color: #cbd5e1; }
-    .decision-card input:focus-visible + .face { outline: 3px solid rgba(15,118,110,.35); outline-offset: 1px; }
-    .decision-card.approve input:checked + .face { border-color: #15803d; background: #f0fdf4; }
-    .decision-card.reject  input:checked + .face { border-color: #b91c1c; background: #fef2f2; }
-    .decision-error { color: #b91c1c; font-size: .82rem; margin-top: .4rem; display: none; }
+    .decision-card input:focus-visible + .face { outline: 3px solid rgba(49,120,198,.35); outline-offset: 1px; }
+    .decision-card.approve input:checked + .face { border-color: #1a9d6a; background: #e4f6ee; }
+    .decision-card.reject  input:checked + .face { border-color: #d6336c; background: #fde8ef; }
+    .decision-error { color: #d6336c; font-size: .82rem; margin-top: .4rem; display: none; }
 
     @media (max-width: 575.98px) {
-        .docs-page .page-title { font-size: 1.4rem; }
+        .docs-page .page-title { font-size: 1.3rem; }
         .docs-page .head-actions { width: 100%; }
         .docs-page .head-actions .btn { flex: 1; }
         .decision-grid { grid-template-columns: 1fr; }
@@ -568,7 +588,7 @@ document.addEventListener('DOMContentLoaded', () => {
             showCancelButton: true,
             confirmButtonText: isApprove ? 'Yes, approve' : 'Yes, reject',
             cancelButtonText: 'Keep reviewing',
-            confirmButtonColor: isApprove ? '#15803d' : '#b91c1c',
+            confirmButtonColor: isApprove ? '#1a9d6a' : '#d6336c',
             cancelButtonColor: '#64748b',
             reverseButtons: true
         }).then(result => {
@@ -597,7 +617,7 @@ document.addEventListener('DOMContentLoaded', () => {
                             title: 'Update failed',
                             text: data.message || 'The record was not changed.',
                             icon: 'error',
-                            confirmButtonColor: '#0f766e'
+                            confirmButtonColor: '#3178c6'
                         });
                     }
                 })
@@ -606,7 +626,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         title: 'Something went wrong',
                         text: 'We could not reach the server. Try again in a moment.',
                         icon: 'error',
-                        confirmButtonColor: '#0f766e'
+                        confirmButtonColor: '#3178c6'
                     });
                 })
                 .finally(() => {
