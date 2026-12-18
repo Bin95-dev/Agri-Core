@@ -142,7 +142,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             background: radial-gradient(circle, rgba(34,197,94,.35), transparent 70%);
         }
         .brand-panel > * { position: relative; z-index: 1; }
-        .brand-logo { max-width: 180px; max-height: 70px; object-fit: contain; }
+
+        /* Bigger logo (was max-width: 180px; max-height: 70px) */
+        .brand-logo {
+            max-width: 280px;
+            max-height: 120px;
+            width: auto;
+            height: auto;
+            object-fit: contain;
+        }
         .brand-copy h1 {
             font-size: 2.25rem;
             line-height: 1.15;
@@ -183,7 +191,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
         .auth-card { width: 100%; max-width: 400px; }
         .mobile-logo { display: none; margin-bottom: 28px; }
-        .mobile-logo img { max-height: 56px; }
+        /* Bigger mobile logo (was max-height: 56px) */
+        .mobile-logo img { max-height: 88px; width: auto; max-width: 100%; }
 
         .auth-card h2 {
             font-size: 1.6rem;

@@ -118,39 +118,6 @@
           <span class="nav-link-tooltip">Distribution</span>
         </a>
       </div>
-
-      <!-- Intervention Monitoring System -->
-      <div class="nav-item">
-        <a class="nav-link" data-bs-toggle="collapse" href="#imMenu" role="button" aria-expanded="false" aria-controls="imMenu">
-          <span class="nav-icon"><i class="bi bi-hdd-network-fill"></i></span>
-          <span class="nav-text">Intervention Monitoring</span>
-          <span class="toggle-icon ms-auto"><i class="bi bi-chevron-down"></i></span>
-          <span class="nav-link-tooltip">Intervention Monitoring</span>
-        </a>
-        <div class="submenu collapse" id="imMenu">
-          <a href="" class="nav-link">
-            <span class="nav-icon"><i class="bi bi-flower3"></i></span>
-            <span class="nav-text">Rice</span>
-            <span class="nav-link-tooltip">Rice</span>
-          </a>
-          <a href="" class="nav-link">
-            <span class="nav-icon"><i class="bi bi-flower2"></i></span>
-            <span class="nav-text">Corn/Cassava</span>
-            <span class="nav-link-tooltip">Corn/Cassava</span>
-          </a>
-          <a href="" class="nav-link">
-            <span class="nav-icon"><i class="bi bi-flower1"></i></span>
-            <span class="nav-text">HVCDP</span>
-            <span class="nav-link-tooltip">HVCDP</span>
-          </a>
-          <a href="" class="nav-link">
-            <span class="nav-icon"><i class="bi bi-feather"></i></span>
-            <span class="nav-text">Livestock</span>
-            <span class="nav-link-tooltip">Livestock</span>
-          </a>
-        </div>
-      </div>
-
       <!-- Stock Management -->
       <div class="nav-item">
         <a class="nav-link" data-bs-toggle="collapse" href="#stMenu" role="button" aria-expanded="false" aria-controls="stMenu">
@@ -223,6 +190,14 @@
         </a>
       </div>
     <?php endif; ?>
+
+    <div class="nav-item">
+      <a href="intervention.php" class="nav-link <?php echo strpos(basename($_SERVER['PHP_SELF']), 'intervention') === 0 ? 'active' : ''; ?>">
+        <span class="nav-icon"><i class="bi bi-hdd-network-fill"></i></span>
+        <span class="nav-text">Intervention Monitoring</span>
+        <span class="nav-link-tooltip">Intervention Monitoring</span>
+      </a>
+    </div>
 
     <div class="nav-item">
       <a href="logout.php" class="nav-link">

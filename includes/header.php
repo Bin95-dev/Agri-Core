@@ -626,6 +626,17 @@ $navGroup = function ($id, $icon, $label, array $children) use ($current_page, $
         </div>
       <?php endif; ?>
 
+      <div class="nav-item">
+        <?php $navLink('distribution.php', 'bi-distribute-vertical', 'Distribution', ['distribution']); ?>
+      </div>
+
+      <div class="nav-item">
+        <?php $navLink('intervention.php', 'bi-hdd-network-fill', 'Intervention Monitoring', [
+          'intervention', 'intervention_upload', 'intervention_delete',
+          'intervention_export', 'intervention_remark', 'intervention_view',
+        ]); ?>
+      </div>
+
       <?php if ($role === 'admin' || $role === 'FCA_Admin'): ?>
         <?php $navGroup('docsMenu', 'bi-folder', 'Documents', [
           ['documents', 'bi-file-earmark-text', 'Document List', ['documents']],
@@ -653,10 +664,6 @@ $navGroup = function ($id, $icon, $label, array $children) use ($current_page, $
       <?php endif; ?>
 
       <?php if ($role === 'admin' || $role === 'Agri'): ?>
-        <div class="nav-item">
-          <?php $navLink('distribution', 'bi-distribute-vertical', 'Distribution', ['distribution']); ?>
-        </div>
-
         <?php $navGroup('imMenu', 'bi-award-fill', 'Accomplishment', [
           ['distributions_list', 'bi-flower3', 'Distributed', ['distributions_list']],
           ['ar_list', 'bi-flower2', 'AR List', ['ar_list', 'edit_ar', 'edit_acknowledgement', 'view_acknowledgement', 'print_acknowledgement']],

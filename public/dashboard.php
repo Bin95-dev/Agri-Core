@@ -77,6 +77,14 @@ $farmersStats = $pdo->query("SELECT COUNT(*) AS total_farmers FROM (SELECT rsbsa
 $disStats = $pdo->query("SELECT COUNT(DISTINCT id) AS total_distributed FROM distributions")->fetch(PDO::FETCH_ASSOC);
 $arStats = $pdo->query("SELECT COUNT(DISTINCT id) AS total_AR FROM acknowledgement")->fetch(PDO::FETCH_ASSOC);
 
+// Intervention registry coverage
+$interventionStats = $pdo->query("
+    SELECT COUNT(DISTINCT r.rsbsa_key) AS registered,
+           COUNT(DISTINCT CASE WHEN i.rsbsa_key IS NOT NULL THEN r.rsbsa_key END) AS received
+    FROM im_registered r
+    LEFT JOIN im_interventions i ON i.rsbsa_key = r.rsbsa_key
+")->fetch(PDO::FETCH_ASSOC);
+
 // Program distribution, largest first
 $programLabels = [];
 $programCounts = [];
@@ -99,22 +107,42 @@ while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
     $commodityStocks[] = (float) $row['total_stock'];
 }
 
-// Farmers per province
+// Registered and received farmers per province from the uploaded registry
 $provinceLabels = [];
-$provinceCounts = [];
+$provinceRegisteredCounts = [];
+$provinceReceivedCounts = [];
 $stmt = $pdo->query("
-    SELECT farmer_address_prv AS province, COUNT(DISTINCT rsbsa_no) AS total_rsbsa
-    FROM rsbsa_list
-    WHERE farmer_address_prv IS NOT NULL
-    GROUP BY farmer_address_prv
-    ORDER BY total_rsbsa DESC
+    SELECT COALESCE(NULLIF(TRIM(JSON_UNQUOTE(JSON_EXTRACT(r.row_json, '$.farmer_address_prv'))), ''), 'Unknown province') AS province,
+           COUNT(DISTINCT r.rsbsa_key) AS registered,
+           COUNT(DISTINCT CASE WHEN i.rsbsa_key IS NOT NULL THEN r.rsbsa_key END) AS received
+    FROM im_registered r
+    LEFT JOIN im_interventions i ON i.rsbsa_key = r.rsbsa_key
+    GROUP BY province
+    ORDER BY registered DESC
 ");
 while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
     $provinceLabels[] = $row['province'];
-    $provinceCounts[] = (int) $row['total_rsbsa'];
+    $provinceRegisteredCounts[] = (int) $row['registered'];
+    $provinceReceivedCounts[] = (int) $row['received'];
 }
-
 $provinceHeight = max(340, count($provinceLabels) * 38 + 60);
+
+// Total bags distributed to farmers in each province
+$bagsProvinceLabels = [];
+$bagsProvinceCounts = [];
+$stmt = $pdo->query("
+    SELECT COALESCE(NULLIF(TRIM(f.farmer_address_prv), ''), 'Unknown province') AS province,
+           COALESCE(SUM(d.quantity), 0) AS total_bags
+    FROM distributions d
+    LEFT JOIN rsbsa_list f ON f.id = d.farmer_id
+    GROUP BY COALESCE(NULLIF(TRIM(f.farmer_address_prv), ''), 'Unknown province')
+    ORDER BY total_bags DESC
+");
+while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
+    $bagsProvinceLabels[] = $row['province'];
+    $bagsProvinceCounts[] = (float) $row['total_bags'];
+}
+$bagsProvinceHeight = max(340, count($bagsProvinceLabels) * 38 + 60);
 
 include __DIR__ . '/../includes/header.php';
 
@@ -966,6 +994,25 @@ $fmt = fn($n) => number_format((int) $n);
             </div>
         </div>
 
+        <!-- Intervention monitoring -->
+        <h2 class="ts-label spaced">Intervention monitoring</h2>
+
+        <section class="ts-panel">
+            <div class="ts-panel-head">
+                <h2>Intervention coverage<small>Share of registered farmers who received at least one intervention</small></h2>
+            </div>
+            <div class="ts-panel-body">
+                <?php if ($interventionStats['registered'] > 0): ?>
+                    <div id="interventionCoverage" style="min-height:340px;"></div>
+                    <div class="ts-st-list" id="interventionBreakdown" style="margin-top:12px;"></div>
+                <?php else: ?>
+                    <div class="ts-chart">
+                        <div class="ts-empty">No registered farmers in the intervention registry yet.</div>
+                    </div>
+                <?php endif; ?>
+            </div>
+        </section>
+
         <!-- Row: status radial + program ranking -->
         <div class="ts-grid ts-row-2">
             <section class="ts-panel">
@@ -1049,22 +1096,40 @@ $fmt = fn($n) => number_format((int) $n);
 
             <section class="ts-panel">
                 <div class="ts-panel-head">
-                    <h2>Farmers per province<small>Unique RSBSA numbers</small></h2>
-                    <?php if ($provinceCounts): ?>
-                        <span class="ts-chip"><?= $fmt(array_sum($provinceCounts)) ?> farmers</span>
+                    <h2>Registered and received farmers per province<small>Based on the uploaded registered farmers Excel file</small></h2>
+                    <?php if ($provinceRegisteredCounts): ?>
+                        <span class="ts-chip"><?= $fmt(array_sum($provinceRegisteredCounts)) ?> registered</span>
                     <?php endif; ?>
                 </div>
                 <div class="ts-panel-body">
-                    <?php if ($provinceCounts): ?>
+                    <?php if ($provinceRegisteredCounts): ?>
                         <div id="farmersColumns"></div>
                     <?php else: ?>
                         <div class="ts-chart tall">
-                            <div class="ts-empty">No farmer records yet.</div>
+                            <div class="ts-empty">Upload the registered farmers file to show province statistics.</div>
                         </div>
                     <?php endif; ?>
                 </div>
             </section>
         </div>
+
+        <section class="ts-panel" style="margin-top:20px;">
+            <div class="ts-panel-head">
+                <h2>Bags distributed per province<small>Total distribution quantity by farmer province</small></h2>
+                <?php if ($bagsProvinceCounts): ?>
+                    <span class="ts-chip"><?= $fmt(array_sum($bagsProvinceCounts)) ?> bags</span>
+                <?php endif; ?>
+            </div>
+            <div class="ts-panel-body">
+                <?php if ($bagsProvinceCounts): ?>
+                    <div id="bagsByProvince"></div>
+                <?php else: ?>
+                    <div class="ts-chart tall">
+                        <div class="ts-empty">No distribution records yet.</div>
+                    </div>
+                <?php endif; ?>
+            </div>
+        </section>
 
         <!-- Recent documents -->
         <section class="ts-panel" style="margin-top:20px;">
@@ -1285,6 +1350,85 @@ $fmt = fn($n) => number_format((int) $n);
 
     document.addEventListener('DOMContentLoaded', function () {
 
+        /* ---------- Intervention monitoring: single coverage graph ---------- */
+        const coverageEl = document.getElementById('interventionCoverage');
+        if (coverageEl) {
+            const registered  = <?= (int) $interventionStats['registered'] ?>;
+            const received    = <?= (int) $interventionStats['received'] ?>;
+            const notReceived = Math.max(0, registered - received);
+            const pct         = registered ? Math.round(received / registered * 1000) / 10 : 0;
+
+            new ApexCharts(coverageEl, {
+                chart: {
+                    type: 'radialBar',
+                    height: 340,
+                    fontFamily: FONT,
+                    toolbar: { show: false },
+                    animations: { enabled: true, easing: 'easeinout', speed: 800 }
+                },
+                series: [pct],
+                labels: ['Coverage'],
+                colors: ['#1a9d6a'],
+                plotOptions: {
+                    radialBar: {
+                        startAngle: -135,
+                        endAngle: 135,
+                        hollow: { size: '62%' },
+                        track: { background: '#edf1f6', strokeWidth: '100%', margin: 0 },
+                        dataLabels: {
+                            name: {
+                                fontSize: '12px',
+                                fontWeight: 500,
+                                color: MUTED,
+                                offsetY: 24
+                            },
+                            value: {
+                                fontSize: '34px',
+                                fontWeight: 600,
+                                fontFamily: "'JetBrains Mono', monospace",
+                                color: INK,
+                                offsetY: -8,
+                                formatter: v => v + '%'
+                            },
+                            total: {
+                                show: true,
+                                label: 'Received / Registered',
+                                color: MUTED,
+                                fontSize: '11px',
+                                formatter: () => fmtNum(received) + ' / ' + fmtNum(registered)
+                            }
+                        }
+                    }
+                },
+                stroke: { lineCap: 'round' },
+                legend: { show: false },
+                tooltip: {
+                    y: {
+                        formatter: () => fmtNum(received) + ' of ' + fmtNum(registered) + ' registered farmers'
+                    }
+                }
+            }).render();
+
+            const breakdown = document.getElementById('interventionBreakdown');
+            if (breakdown) {
+                breakdown.innerHTML =
+                    '<div>' +
+                        '<div class="ts-st-top"><span class="ts-st-dot" style="background:#1a9d6a"></span>' +
+                        '<span class="ts-st-name">Received an intervention</span>' +
+                        '<span class="ts-st-count">' + fmtNum(received) + '</span>' +
+                        '<span class="ts-st-pct">' + pct.toFixed(1) + '%</span></div>' +
+                        '<div class="ts-track"><span style="width:' + pct + '%; background:#1a9d6a"></span></div>' +
+                    '</div>' +
+                    '<div>' +
+                        '<div class="ts-st-top"><span class="ts-st-dot" style="background:#cbd5e1"></span>' +
+                        '<span class="ts-st-name">Not yet received</span>' +
+                        '<span class="ts-st-count">' + fmtNum(notReceived) + '</span>' +
+                        '<span class="ts-st-pct">' + (100 - pct).toFixed(1) + '%</span></div>' +
+                        '<div class="ts-track"><span style="width:' + (100 - pct) + '%; background:#cbd5e1"></span></div>' +
+                    '</div>';
+            }
+        }
+
         /* ---------- Document status: radial rings + progress list ---------- */
         const STATUS = [
             { key: 'pending', label: 'Pending', color: '#f5a524' },
@@ -1434,35 +1578,58 @@ $fmt = fn($n) => number_format((int) $n);
         /* ---------- Farmers per province: columns ---------- */
         const farmersEl = document.getElementById('farmersColumns');
         if (farmersEl) {
-            const labels = <?= json_encode($provinceLabels, JSON_UNESCAPED_UNICODE) ?>;
-            const values = <?= json_encode($provinceCounts, JSON_NUMERIC_CHECK) ?>;
-            const grand = values.reduce((a, b) => a + b, 0);
+            const labels = <?= json_encode($provinceLabels, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>;
+            const registered = <?= json_encode($provinceRegisteredCounts, JSON_NUMERIC_CHECK) ?>;
+            const received = <?= json_encode($provinceReceivedCounts, JSON_NUMERIC_CHECK) ?>;
 
             new ApexCharts(farmersEl, {
-                chart: { type: 'bar', height: 360, fontFamily: FONT, toolbar: { show: false }, animations: { speed: 700 } },
-                series: [{ name: 'Farmers', data: values }],
-                xaxis: {
-                    categories: labels,
-                    axisBorder: { show: false },
-                    axisTicks: { show: false },
-                    labels: { rotate: -30, rotateAlways: false, trim: true, style: { colors: INK, fontSize: '12px', fontWeight: 500 } }
-                },
-                yaxis: { labels: { formatter: v => fmtNum(v), style: { colors: MUTED } } },
-                colors: ['#3178c6'],
-                fill: {
-                    type: 'gradient',
-                    gradient: { shade: 'light', type: 'vertical', opacityFrom: 1, opacityTo: 0.75, stops: [0, 100] }
-                },
-                plotOptions: { bar: { borderRadius: 4, columnWidth: '48%', dataLabels: { position: 'top' } } },
+                chart: { type: 'bar', height: <?= (int) $provinceHeight ?>, fontFamily: FONT, toolbar: { show: false }, animations: { speed: 700 } },
+                series: [
+                    { name: 'Registered farmers', data: registered },
+                    { name: 'Received intervention', data: received }
+                ],
+                xaxis: { categories: labels, axisBorder: { show: false }, axisTicks: { show: false } },
+                yaxis: { labels: { style: { colors: INK, fontSize: '12px', fontWeight: 500 } } },
+                colors: ['#3178c6', '#1a9d6a'],
+                plotOptions: { bar: { horizontal: true, borderRadius: 4, barHeight: '60%' } },
                 dataLabels: {
                     enabled: true,
-                    offsetY: -24,
                     formatter: v => fmtNum(v),
                     style: { fontSize: '12px', fontWeight: 600, fontFamily: "'JetBrains Mono', monospace", colors: [INK] }
                 },
-                grid: { borderColor: GRID, strokeDashArray: 4, padding: { top: 12 } },
+                grid: { borderColor: GRID, strokeDashArray: 4 },
+                legend: { position: 'top', horizontalAlign: 'left' },
+                tooltip: { y: { formatter: v => fmtNum(v) + ' farmers' } }
+            }).render();
+        }
+
+        /* ---------- Bags distributed per province ---------- */
+        const bagsEl = document.getElementById('bagsByProvince');
+        if (bagsEl) {
+            const labels = <?= json_encode($bagsProvinceLabels, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>;
+            const values = <?= json_encode($bagsProvinceCounts, JSON_NUMERIC_CHECK) ?>;
+            const grand = values.reduce((a, b) => a + b, 0);
+
+            new ApexCharts(bagsEl, {
+                chart: { type: 'bar', height: <?= (int) $bagsProvinceHeight ?>, fontFamily: FONT, toolbar: { show: false }, animations: { speed: 700 } },
+                series: [{ name: 'Bags', data: values }],
+                colors: ['#1a9d6a'],
+                plotOptions: { bar: { horizontal: true, borderRadius: 4, barHeight: '62%' } },
+                dataLabels: {
+                    enabled: true,
+                    formatter: v => fmtNum(v),
+                    style: { fontSize: '12px', fontWeight: 600, fontFamily: "'JetBrains Mono', monospace", colors: [INK] }
+                },
+                xaxis: {
+                    categories: labels,
+                    labels: { style: { colors: MUTED } },
+                    axisBorder: { show: false },
+                    axisTicks: { show: false }
+                },
+                yaxis: { labels: { style: { colors: INK, fontSize: '12px', fontWeight: 500 } } },
+                grid: { borderColor: GRID, strokeDashArray: 4 },
                 tooltip: {
-                    y: { formatter: v => fmtNum(v) + ' farmers (' + (grand ? (v / grand * 100).toFixed(1) : 0) + '%)' }
+                    y: { formatter: v => fmtNum(v) + ' bags (' + (grand ? (v / grand * 100).toFixed(1) : 0) + '%)' }
                 }
             }).render();
         }
